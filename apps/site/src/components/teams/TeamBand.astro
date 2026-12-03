@@ -1,0 +1,109 @@
+---
+/**
+ * Teams index: angled bands of 4:5 photo tiles with the name/league overlay,
+ * the same cut-card language as the Vorstand band. Replaced the alternating
+ * landscape rows when the 2026 team photos arrived in portrait format — a
+ * half-width landscape box cut the heads and the painted-in title off every
+ * one of them. Older landscape uploads are cropped to the tile from the top.
+ *
+ * Below lg the bands are one plain two-column grid: a diagonal cut on a tile
+ * that narrow takes more of the photo than it gives in style.
+ */
+import type { SiteImage } from "../../lib/media";
+import { BANNER_IMAGE } from "../../lib/site-assets";
+import { bandEdge, bandRows, type BandEdge } from "../../lib/team-band";
+import BlurImage from "../BlurImage.astro";
+
+export interface BandTeam {
+  name: string;
+  slug: string;
+  leagueName: string | null;
+  image: SiteImage | null;
+}
+
+interface Props {
+  teams: BandTeam[];
+}
+
+const { teams } = Astro.props;
+const bands = bandRows(teams);
+
+const EDGE_CLASSES: Record<BandEdge, string> = {
+  none: "rounded-lg",
+  right: "rounded-l-lg [clip-path:polygon(0_0,100%_0,88%_100%,0_100%)]",
+  both: "[clip-path:polygon(12%_0,100%_0,88%_100%,0_100%)]",
+  left: "rounded-r-lg [clip-path:polygon(12%_0,100%_0,100%_100%,0_100%)]",
+};
+
+const OVERLAY = "absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent";
+const IMG = "object-cover object-top group-hover:md:scale-105 transition-transform duration-300";
+---
+
+<div class="grid grid-cols-2 gap-3 lg:hidden">
+  {
+    teams.map((team) => {
+      const image = team.image ?? BANNER_IMAGE;
+      return (
+        <a
+          href={`/teams/${team.slug}/`}
+          class="relative block group overflow-hidden aspect-[4/5] rounded-lg border border-border shadow-md"
+        >
+          <BlurImage
+            src={image.url}
+            blurhash={image.blurhash}
+            alt={"alt" in image ? (image.alt ?? team.name) : team.name}
+            class="w-full h-full"
+            imgClass={IMG}
+            widths={[320, 640, 960]}
+            sizes="50vw"
+          />
+          <div class:list={[OVERLAY, "px-3 pb-3 pt-10"]}>
+            <h2 class="text-xl font-bold drop-shadow-lg text-white">{team.name}</h2>
+            {team.leagueName && (
+              <p class="text-xs drop-shadow-lg text-neutral-100 truncate">{team.leagueName}</p>
+            )}
+          </div>
+        </a>
+      );
+    })
+  }
+</div>
+
+{
+  bands.map((band) => (
+    <div class="hidden lg:flex justify-center">
+      {band.map((team, index) => {
+        const image = team.image ?? BANNER_IMAGE;
+        const edge = bandEdge(index, band.length);
+        return (
+          <a
+            href={`/teams/${team.slug}/`}
+            class:list={[
+              // A fifth of the band plus its share of the four 2rem overlaps,
+              // so a shorter last band keeps the same tile size, centred.
+              "relative block group overflow-hidden aspect-[4/5] shrink-0 w-[calc(20%+1.6rem)]",
+              index > 0 && "-ml-8",
+              EDGE_CLASSES[edge],
+            ]}
+          >
+            <BlurImage
+              src={image.url}
+              blurhash={image.blurhash}
+              alt={"alt" in image ? (image.alt ?? team.name) : team.name}
+              class="w-full h-full"
+              imgClass={IMG}
+              widths={[320, 640, 960]}
+              sizes="22vw"
+            />
+            <div class:list={[OVERLAY, "pr-8 pb-4 pt-12", edge === "right" || edge === "none" ? "pl-5" : "pl-10"]}>
+              <h2 class="text-2xl xl:text-3xl font-bold drop-shadow-lg text-white">{team.name}</h2>
+              {team.leagueName && (
+                <p class="text-sm drop-shadow-lg text-neutral-100 truncate">{team.leagueName}</p>
+              )}
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  ))
+}

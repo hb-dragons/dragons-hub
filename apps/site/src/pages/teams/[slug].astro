@@ -21,6 +21,7 @@ import { cmsBaseUrl } from "../../lib/media";
 import { publishedOnly } from "../../lib/published";
 import { absoluteUrl, canonicalUrl, metaDescription } from "../../lib/seo";
 import { strings } from "../../lib/strings";
+import { isPortrait } from "../../lib/team-band";
 import { primaryTrainer, toSiteImage } from "../../lib/team-detail";
 import { fetchTeamStaff, staffFor, teamStaffIndex } from "../../lib/team-staff";
 import { findTeamLeague, toStandingRows } from "../../lib/team-standings";
@@ -64,6 +65,7 @@ const { team, staff, leagueName, initialGames, initialPrev, initialNext, initial
 const cmsBase = cmsBaseUrl();
 
 const teamImage = toSiteImage(team.teamImage, cmsBase);
+const portrait = isPortrait(team.teamImage);
 const trainer = primaryTrainer(staff);
 const teamApiId = team.apiTeamPermanentId ?? null;
 
@@ -83,10 +85,19 @@ const jsonLd = sportsTeam({
 ---
 
 <Layout title={team.name} description={description} image={ogImage} jsonLd={jsonLd}>
-  <PageHeader title={team.name} image={teamImage} />
+  <PageHeader
+    title={team.name}
+    image={teamImage}
+    position={portrait ? "object-[center_30%]" : ""}
+  />
 
   <PageContainer class="space-y-4 md:space-y-8 lg:space-y-12">
-    <TeamTrainer teamImage={teamImage} leagueName={leagueName} trainer={trainer} />
+    <TeamTrainer
+      teamImage={teamImage}
+      leagueName={leagueName}
+      trainer={trainer}
+      portrait={portrait}
+    />
 
     <NextPrevGame
       client:visible
