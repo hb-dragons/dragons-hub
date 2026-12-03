@@ -11,9 +11,15 @@ import BlurImage from "./BlurImage.astro";
 interface Props {
   title: string;
   image?: SiteImage | null;
+  /**
+   * Crop anchor for the band, as an `object-position` utility. The band is
+   * far wider than it is tall, so a portrait photo centred in it shows only
+   * its middle strip; a team page moves that strip up onto the faces.
+   */
+  position?: string;
 }
 
-const { title, image = null } = Astro.props;
+const { title, image = null, position = "" } = Astro.props;
 const img = image ?? BANNER_IMAGE;
 ---
 
@@ -25,7 +31,7 @@ const img = image ?? BANNER_IMAGE;
         blurhash={img.blurhash}
         alt={"alt" in img ? (img.alt ?? "") : ""}
         class="w-full h-full"
-        imgClass="object-cover"
+        imgClass={`object-cover ${position}`.trim()}
         loading="eager"
         widths={[640, 1024, 1600]}
         sizes="100vw"

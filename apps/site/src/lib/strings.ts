@@ -211,7 +211,6 @@ export const strings = {
   },
   teams: {
     heading: "Teams",
-    goToTeam: "Zum Team",
     overlayTeam: "Team",
     coach: "Coach",
     trainerFallback: "Trainer",

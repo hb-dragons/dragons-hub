@@ -1,9 +1,22 @@
 ---
 /**
- * Team + trainer hero on the detail page, ported from dragons-app
- * TeamsTeamTrainer (components/teams/TeamTrainer.vue): the wide team photo
- * with the "Team"/league overlay, the trainer portrait with the name/"Coach"
- * overlay, both angled by clip-path on md+.
+ * Team + coach hero on the detail page, grown out of the dragons-app
+ * TeamsTeamTrainer port: the team photo with the "Team"/league overlay beside
+ * the coach portrait with the name/"Coach" overlay, angled by clip-path on md+.
+ *
+ * Four layouts, picked from two facts about the team:
+ *
+ * - landscape photo, one coach: the legacy proportions, a wide 5/6 team box
+ *   and a narrow coach panel.
+ * - landscape photo, two coaches: the same, with the coaches stacked inside
+ *   the narrow panel.
+ * - portrait photo (the 4:5 format of the 2026 shoot), one coach: two equal
+ *   4:5 panels. The wide box would cut the heads, the legs and the painted-in
+ *   title off the photo.
+ * - portrait photo, two coaches: three equal 4:5 panels across the full width.
+ *
+ * Below md every layout is a stack: the team photo, then the coach, or two
+ * coaches side by side.
  *
  * The legacy league link (`basketball-bund.net/static/#/liga/<ligaId>`) is
  * plain text here: the public API does not expose the federation liga id
@@ -18,20 +31,77 @@ import ImageTextOverlay from "../ImageTextOverlay.astro";
 interface Props {
   teamImage: SiteImage | null;
   leagueName: string | null;
-  trainer: { name: string; image: SiteImage | null } | null;
+  /** Up to two coaches, head coach first (src/lib/team-detail.ts). */
+  trainers: { name: string; image: SiteImage | null }[];
+  /** True when the team photo is taller than wide (src/lib/team-band.ts). */
+  portrait?: boolean;
 }
 
-const { teamImage, leagueName, trainer } = Astro.props;
+const { teamImage, leagueName, trainers, portrait = false } = Astro.props;
 const team = teamImage ?? BANNER_IMAGE;
-const portrait = trainer?.image ?? BANNER_IMAGE;
+const two = trainers.length >= 2;
+// No coach still gets one panel: the club banner under the plain "Trainer" title.
+const panels: ({ name: string; image: SiteImage | null } | null)[] =
+  trainers.length === 0 ? [null] : trainers.slice(0, 2);
+
+/** Mobile card look every panel shares; md+ drops it for the clipped frame. */
+const PANEL = "relative overflow-hidden rounded-md border md:rounded-none md:border-none";
+
+const frameClass = !portrait
+  ? "md:h-[500px] lg:h-[600px] xl:h-[700px]"
+  : two
+    ? ""
+    : "mx-auto md:max-w-4xl lg:max-w-5xl";
+
+// Portrait panels overlap by 2.5rem at each seam; every panel takes its share
+// of that back so the row fills the frame exactly.
+const teamClass = !portrait
+  ? "h-[250px] md:h-auto md:w-5/6"
+  : two
+    ? "aspect-[4/5] md:w-[calc(33.333%+1.667rem)] md:shrink-0"
+    : "aspect-[4/5] md:w-[calc(50%+1.25rem)] md:shrink-0";
+
+function coachClass(index: number): string {
+  if (!portrait) {
+    return two
+      ? "aspect-[4/5] md:aspect-auto md:min-h-0"
+      : "w-full h-[300px] md:h-auto md:w-2/6 md:[clip-path:polygon(25%_0%,100%_0%,100%_100%,0%_100%)] md:-ml-12 lg:-ml-16 xl:-ml-20 2xl:-ml-24";
+  }
+  if (!two) {
+    return "w-full h-[300px] md:h-auto md:aspect-[4/5] md:w-[calc(50%+1.25rem)] md:shrink-0 md:-ml-10 md:[clip-path:polygon(10%_0%,100%_0%,100%_100%,0%_100%)]";
+  }
+  const cut =
+    index === 0
+      ? "md:[clip-path:polygon(10%_0%,100%_0%,90%_100%,0%_100%)]"
+      : "md:[clip-path:polygon(10%_0%,100%_0%,100%_100%,0%_100%)]";
+  return `aspect-[4/5] md:w-[calc(33.333%+1.667rem)] md:shrink-0 md:-ml-10 ${cut}`;
+}
+
+// Two coaches sit side by side on mobile. On md+ the portrait wrapper
+// dissolves so its panels join the row; the landscape wrapper becomes the
+// narrow clipped column and stacks them.
+const coachesWrapClass = !two
+  ? "contents"
+  : portrait
+    ? "grid grid-cols-2 gap-3 w-full md:contents"
+    : "grid grid-cols-2 gap-3 w-full md:grid-cols-1 md:grid-rows-2 md:gap-1.5 md:w-2/6 md:[clip-path:polygon(25%_0%,100%_0%,100%_100%,0%_100%)] md:-ml-12 lg:-ml-16 xl:-ml-20 2xl:-ml-24";
+
+// The stacked column's diagonal runs through the upper panel's name; push the
+// text clear of it. The lower panel's name sits where the cut has run out.
+function overlayClass(index: number): string {
+  return !portrait && two && index === 0 ? "md:pl-14 lg:pl-16" : "";
+}
+
+const coachImgClass = portrait || two ? "object-cover object-top" : "object-cover md:object-bottom";
 ---
 
 <div
-  class="flex flex-col gap-4 md:gap-0 justify-center items-center md:items-stretch md:rounded-lg md:overflow-hidden md:flex-row w-full md:h-[500px] lg:h-[600px] xl:h-[700px]"
+  class:list={[
+    "flex flex-col gap-4 md:gap-0 justify-center items-center md:items-stretch md:rounded-lg md:overflow-hidden md:flex-row w-full",
+    frameClass,
+  ]}
 >
-  <div
-    class="w-full relative h-[250px] md:h-auto rounded-md border md:rounded-none md:border-none overflow-hidden md:w-5/6 md:[clip-path:polygon(0%_0%,100%_0%,90%_100%,0%_100%)]"
-  >
+  <div class:list={[PANEL, "w-full md:[clip-path:polygon(0%_0%,100%_0%,90%_100%,0%_100%)]", teamClass]}>
     <BlurImage
       src={team.url}
       blurhash={team.blurhash}
@@ -43,22 +113,27 @@ const portrait = trainer?.image ?? BANNER_IMAGE;
       {leagueName && <span slot="subTitle">{leagueName}</span>}
     </ImageTextOverlay>
   </div>
-  <div
-    class="w-full relative h-[300px] md:h-auto md:w-2/6 rounded-md border md:rounded-none md:border-none overflow-hidden md:[clip-path:polygon(25%_0%,100%_0%,100%_100%,0%_100%)] ml-0 md:-ml-12 lg:-ml-16 xl:-ml-20 2xl:-ml-24"
-  >
-    <BlurImage
-      src={portrait.url}
-      blurhash={portrait.blurhash}
-      alt={"alt" in portrait ? (portrait.alt ?? "") : ""}
-      class="h-full w-full select-none pointer-events-none"
-      imgClass="object-cover md:object-bottom"
-    />
+  <div class={coachesWrapClass}>
     {
-      trainer ? (
-        <ImageTextOverlay title={trainer.name} subTitle={strings.teams.coach} />
-      ) : (
-        <ImageTextOverlay title={strings.teams.trainerFallback} />
-      )
+      panels.map((trainer, index) => {
+        const image = trainer?.image ?? BANNER_IMAGE;
+        return (
+          <div class:list={[PANEL, coachClass(index)]}>
+            <BlurImage
+              src={image.url}
+              blurhash={image.blurhash}
+              alt={"alt" in image ? (image.alt ?? "") : ""}
+              class="h-full w-full select-none pointer-events-none"
+              imgClass={coachImgClass}
+            />
+            {trainer ? (
+              <ImageTextOverlay title={trainer.name} subTitle={strings.teams.coach} class={overlayClass(index)} />
+            ) : (
+              <ImageTextOverlay title={strings.teams.trainerFallback} />
+            )}
+          </div>
+        );
+      })
     }
   </div>
 </div>

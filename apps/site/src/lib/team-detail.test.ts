@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { primaryTrainer, toSiteImage } from "./team-detail";
+import { heroTrainers, toSiteImage } from "./team-detail";
 import type { SiteStaffMember } from "./team-staff";
 
 function coach(overrides: Partial<SiteStaffMember> = {}): SiteStaffMember {
@@ -14,25 +14,38 @@ function coach(overrides: Partial<SiteStaffMember> = {}): SiteStaffMember {
   };
 }
 
-describe("primaryTrainer", () => {
-  it("shows the first staff member — the API orders Trainer first", () => {
-    expect(primaryTrainer([coach(), coach({ id: 2, name: "Ben Adler", role: "co_trainer" })])).toEqual({
-      name: "Emily Gust",
-      image: { url: "https://api.example/public/staff/1/photo?v=abc.webp", alt: "Emily Gust" },
-    });
+describe("heroTrainers", () => {
+  it("shows a lone coach on their own", () => {
+    expect(heroTrainers([coach()])).toEqual([
+      {
+        name: "Emily Gust",
+        image: { url: "https://api.example/public/staff/1/photo?v=abc.webp", alt: "Emily Gust" },
+      },
+    ]);
   });
 
-  it("keeps a coach without a portrait, so the hero falls back to the banner", () => {
-    expect(primaryTrainer([coach({ photoUrl: null })])).toEqual({
-      name: "Emily Gust",
-      image: null,
-    });
+  it("shows two coaches in API order — Trainer before Co-Trainer", () => {
+    const shown = heroTrainers([coach(), coach({ id: 2, name: "Ben Adler", role: "co_trainer" })]);
+    expect(shown.map((trainer) => trainer.name)).toEqual(["Emily Gust", "Ben Adler"]);
   });
 
-  it("returns null when the team has no staff", () => {
-    expect(primaryTrainer([])).toBeNull();
-    expect(primaryTrainer(null)).toBeNull();
-    expect(primaryTrainer(undefined)).toBeNull();
+  it("stops at two — the hero has one panel per coach beside the team photo", () => {
+    const shown = heroTrainers([
+      coach(),
+      coach({ id: 2, name: "Ben Adler" }),
+      coach({ id: 3, name: "Cara Diaz" }),
+    ]);
+    expect(shown.map((trainer) => trainer.name)).toEqual(["Emily Gust", "Ben Adler"]);
+  });
+
+  it("keeps a coach without a portrait, so the panel falls back to the banner", () => {
+    expect(heroTrainers([coach({ photoUrl: null })])).toEqual([{ name: "Emily Gust", image: null }]);
+  });
+
+  it("is empty when the team has no staff", () => {
+    expect(heroTrainers([])).toEqual([]);
+    expect(heroTrainers(null)).toEqual([]);
+    expect(heroTrainers(undefined)).toEqual([]);
   });
 });
 

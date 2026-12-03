@@ -1,6 +1,6 @@
 ---
-// Port of dragons-app app/pages/teams/index.vue: PageHeader band from the
-// CMS "teams" page entry, then the alternating team rows. League names are
+// PageHeader band from the CMS "teams" page entry, then the angled bands of
+// team photo tiles (components/teams/TeamBand.astro). League names are
 // not CMS data anymore — they join in from /public/standings at build time
 // via the apiTeamPermanentId key (the legacy CMS stored leagueName per team).
 import { getCollection } from "astro:content";
@@ -8,7 +8,7 @@ import { getCollection } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import PageContainer from "../../components/PageContainer.astro";
 import PageHeader from "../../components/PageHeader.astro";
-import TeamRows, { type RowTeam } from "../../components/teams/TeamRows.astro";
+import TeamBand, { type BandTeam } from "../../components/teams/TeamBand.astro";
 import { apiBase } from "../../lib/api-base";
 import { cmsBaseUrl } from "../../lib/media";
 import { compareOrderKeys } from "../../lib/order-key";
@@ -16,7 +16,6 @@ import { publishedPage } from "../../lib/pages";
 import { publishedOnly } from "../../lib/published";
 import { pageSeo } from "../../lib/seo";
 import { strings } from "../../lib/strings";
-import { fetchTeamBackground } from "../../lib/team-background";
 import { toSiteImage } from "../../lib/team-detail";
 import { fetchStandingsLeagues, leagueNameFor, teamLeagueNames } from "../../lib/team-league";
 
@@ -33,17 +32,14 @@ const teams = (await getCollection("teams", publishedOnly)).sort((a, b) =>
 const pages = await getCollection("pages");
 const teamsPage = publishedPage(pages, "teams");
 
-// Content build (CMS env present): the standings join and the background
-// global are required — failures throw and fail the build loudly, per the
-// loaders' failure model. Env-less shell builds skip both and stay green.
+// Content build (CMS env present): the standings join is required — a failure
+// throws and fails the build loudly, per the loaders' failure model. Env-less
+// shell builds skip it and stay green.
 const leagueNames =
   cmsBase !== undefined && teams.length > 0
     ? teamLeagueNames(await fetchStandingsLeagues(apiBase()))
     : new Map<number, string>();
-const backgroundImage =
-  cmsBase !== undefined ? toSiteImage(await fetchTeamBackground(cmsBase), cmsBase) : null;
-
-const rows: RowTeam[] = teams.map(({ data }) => ({
+const tiles: BandTeam[] = teams.map(({ data }) => ({
   name: data.name,
   slug: data.slug,
   leagueName: leagueNameFor(leagueNames, data.apiTeamPermanentId),
@@ -59,6 +55,6 @@ const seo = pageSeo(teamsPage, cmsBase, strings.seo.teams);
   <PageHeader title={headerTitle} image={headerImage} />
 
   <PageContainer>
-    <TeamRows teams={rows} backgroundImage={backgroundImage} />
+    <TeamBand teams={tiles} />
   </PageContainer>
 </Layout>

@@ -39,19 +39,22 @@ export interface TrainerDisplay {
   image: SiteImage | null;
 }
 
+/** How many coaches the hero has room for: one panel each beside the team photo. */
+const HERO_TRAINER_LIMIT = 2;
+
 /**
- * The coach the detail page's hero shows, or null when the team has none (the
- * overlay then falls back to the plain "Trainer" title, legacy behavior). The
- * API orders Trainer before Co-Trainer, so the head coach is the first entry.
- * A coach without a portrait keeps the name and falls back to the club banner.
+ * The coaches the detail page's hero shows, head coach first: the API orders
+ * Trainer before Co-Trainer. Empty when the team has none (the hero then shows
+ * one panel with the plain "Trainer" title, legacy behavior). A team with more
+ * coaches than the hero has panels shows the first two; all of them are listed
+ * on /dragons/team. A coach without a portrait keeps the name and falls back
+ * to the club banner.
  */
-export function primaryTrainer(
+export function heroTrainers(
   staff: readonly SiteStaffMember[] | null | undefined,
-): TrainerDisplay | null {
-  const coach = staff?.[0];
-  if (coach === undefined) return null;
-  return {
+): TrainerDisplay[] {
+  return (staff ?? []).slice(0, HERO_TRAINER_LIMIT).map((coach) => ({
     name: coach.name,
     image: coach.photoUrl === null ? null : { url: coach.photoUrl, alt: coach.name },
-  };
+  }));
 }
