@@ -11,14 +11,19 @@ interface Props {
   subTitle?: string | null | undefined;
   email?: string | null | undefined;
   showEmail?: boolean;
+  /** Extra classes on the overlay, e.g. more inset where a diagonal cut eats into it. */
+  class?: string;
 }
 
-const { title, subTitle, email, showEmail = false } = Astro.props;
+const { title, subTitle, email, showEmail = false, class: className = "" } = Astro.props;
 const hasSubTitle = Boolean(subTitle) || Astro.slots.has("subTitle");
 ---
 
 <div
-  class="absolute inset-x-0 bottom-0 z-10 px-3 pb-3 pt-6 md:px-6 md:pb-4 md:pt-8 bg-gradient-to-t from-black/80 via-black/20 to-transparent @container"
+  class:list={[
+    "absolute inset-x-0 bottom-0 z-10 px-3 pb-3 pt-6 md:px-6 md:pb-4 md:pt-8 bg-gradient-to-t from-black/80 via-black/20 to-transparent @container",
+    className,
+  ]}
 >
   <slot name="title">
     {

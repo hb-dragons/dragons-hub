@@ -22,7 +22,7 @@ import { publishedOnly } from "../../lib/published";
 import { absoluteUrl, canonicalUrl, metaDescription } from "../../lib/seo";
 import { strings } from "../../lib/strings";
 import { isPortrait } from "../../lib/team-band";
-import { primaryTrainer, toSiteImage } from "../../lib/team-detail";
+import { heroTrainers, toSiteImage } from "../../lib/team-detail";
 import { fetchTeamStaff, staffFor, teamStaffIndex } from "../../lib/team-staff";
 import { findTeamLeague, toStandingRows } from "../../lib/team-standings";
 import { fetchStandingsLeagues, leagueNameFor, teamLeagueNames } from "../../lib/team-league";
@@ -66,7 +66,7 @@ const cmsBase = cmsBaseUrl();
 
 const teamImage = toSiteImage(team.teamImage, cmsBase);
 const portrait = isPortrait(team.teamImage);
-const trainer = primaryTrainer(staff);
+const trainers = heroTrainers(staff);
 const teamApiId = team.apiTeamPermanentId ?? null;
 
 // SEO (Task C8): CMS override ?? a derived one-liner; the team photo is the
@@ -80,7 +80,7 @@ const jsonLd = sportsTeam({
   name: team.name,
   url: canonicalUrl(Astro.site, Astro.url.pathname),
   image: ogImage === null ? null : absoluteUrl(ogImage, Astro.site),
-  coachName: trainer?.name ?? null,
+  coachName: trainers[0]?.name ?? null,
 });
 ---
 
@@ -95,7 +95,7 @@ const jsonLd = sportsTeam({
     <TeamTrainer
       teamImage={teamImage}
       leagueName={leagueName}
-      trainer={trainer}
+      trainers={trainers}
       portrait={portrait}
     />
 
