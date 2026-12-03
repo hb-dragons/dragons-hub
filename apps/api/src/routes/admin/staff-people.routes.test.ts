@@ -465,7 +465,7 @@ describe("POST /staff-people/:id/photo", () => {
   it("stores a portrait and answers with the person pointing at it", async () => {
     const person = await createPerson();
 
-    const res = await postPhoto(person.id, await pngFile(1200, 900));
+    const res = await postPhoto(person.id, await pngFile(3200, 2400));
 
     expect(res.status).toBe(200);
     const body = (await res.json()) as StaffPerson;
@@ -475,8 +475,8 @@ describe("POST /staff-people/:id/photo", () => {
     const [path, buffer, contentType] = gcs.uploadToGcs.mock.calls[0]!;
     expect(path).toMatch(/^team-staff-photos\//);
     expect(contentType).toBe("image/png");
-    // Stored downscaled, not at the 1200px the upload arrived at.
-    expect((await sharp(buffer as Buffer).metadata()).width).toBe(512);
+    // Stored downscaled, not at the 3200px the upload arrived at.
+    expect((await sharp(buffer as Buffer).metadata()).width).toBe(1600);
   });
 
   it("puts one portrait on every team the person trains", async () => {

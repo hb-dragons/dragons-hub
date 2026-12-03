@@ -12,15 +12,21 @@ import {
  * `team-staff.service.ts`, which is what keeps the two modules free of a cycle.
  *
  * The validate-then-normalize shape is the one `social/player-photo.service.ts`
- * already uses for player photos; portraits differ only in the prefix and in a
- * tighter dimension bound, since they render as an avatar rather than as the
- * subject of a 1080² composite.
+ * already uses for player photos; portraits differ only in the prefix and in
+ * the dimension bound.
  */
 
 const UPLOAD_PREFIX = "team-staff-photos";
 
 export const MAX_PORTRAIT_BYTES = 10 * 1024 * 1024;
-export const MAX_PORTRAIT_DIMENSION = 512;
+/**
+ * Longest edge of a stored portrait. Was 512 while portraits rendered only as
+ * avatars; the public site now shows the head coach as half of the team page
+ * hero, a panel about 512 CSS px wide, so a 2:3 portrait needs roughly 1024 px
+ * of width on a 2x screen to stay sharp. The site resizes per layout at build
+ * time, so the larger original costs storage, not page weight.
+ */
+export const MAX_PORTRAIT_DIMENSION = 1600;
 
 const EXT_BY_CONTENT_TYPE: Record<string, string> = {
   "image/png": ".png",
