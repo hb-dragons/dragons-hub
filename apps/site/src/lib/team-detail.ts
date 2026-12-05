@@ -58,3 +58,18 @@ export function heroTrainers(
     image: coach.photoUrl === null ? null : { url: coach.photoUrl, alt: coach.name },
   }));
 }
+
+/**
+ * How the hero arranges its coach side:
+ * - `stack`: two coaches share one column, one above the other.
+ * - `column`: beside a portrait team photo a single coach (or the fallback
+ *   panel of a team without one) fills the tall column on its own.
+ * - `panel`: beside a landscape team photo a single coach keeps the legacy
+ *   narrow panel.
+ */
+export type HeroCoachLayout = "stack" | "column" | "panel";
+
+export function heroCoachLayout(portrait: boolean, coachCount: number): HeroCoachLayout {
+  if (coachCount >= 2) return "stack";
+  return portrait ? "column" : "panel";
+}

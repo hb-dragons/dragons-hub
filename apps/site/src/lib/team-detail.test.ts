@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { heroTrainers, toSiteImage } from "./team-detail";
+import { heroCoachLayout, heroTrainers, toSiteImage } from "./team-detail";
 import type { SiteStaffMember } from "./team-staff";
 
 function coach(overrides: Partial<SiteStaffMember> = {}): SiteStaffMember {
@@ -46,6 +46,26 @@ describe("heroTrainers", () => {
     expect(heroTrainers([])).toEqual([]);
     expect(heroTrainers(null)).toEqual([]);
     expect(heroTrainers(undefined)).toEqual([]);
+  });
+});
+
+describe("heroCoachLayout", () => {
+  it("stacks two coaches in one column, whatever the team photo's format", () => {
+    expect(heroCoachLayout(true, 2)).toBe("stack");
+    expect(heroCoachLayout(false, 2)).toBe("stack");
+  });
+
+  it("gives a lone coach the tall column beside a portrait team photo", () => {
+    expect(heroCoachLayout(true, 1)).toBe("column");
+  });
+
+  it("keeps the legacy narrow panel for a lone coach beside a landscape photo", () => {
+    expect(heroCoachLayout(false, 1)).toBe("panel");
+  });
+
+  it("treats a team without a coach like one coach: the fallback panel takes the slot", () => {
+    expect(heroCoachLayout(true, 0)).toBe("column");
+    expect(heroCoachLayout(false, 0)).toBe("panel");
   });
 });
 
