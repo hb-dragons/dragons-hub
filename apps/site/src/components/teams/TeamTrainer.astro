@@ -122,6 +122,7 @@ const coachImgClass = portrait || two ? "object-cover object-top" : "object-cove
               src={image.url}
               blurhash={image.blurhash}
               alt={"alt" in image ? (image.alt ?? "") : ""}
+              noindex={trainer !== null && trainer.image !== null}
               class="h-full w-full select-none pointer-events-none"
               imgClass={coachImgClass}
             />

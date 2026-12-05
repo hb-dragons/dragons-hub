@@ -3,11 +3,15 @@ import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 
+import { noindexAssetsIntegration } from "./src/lib/noindex-assets.ts";
+
 export default defineConfig({
   site: "https://hbdragons.de",
   trailingSlash: "always",
   build: { format: "directory" },   // Apache mod_dir canonicalizes to /path/ — match it
-  integrations: [react(), sitemap()],
+  // noindexAssetsIntegration keeps photos of people out of image search: it
+  // writes _astro/.htaccess from the finished build.
+  integrations: [react(), sitemap(), noindexAssetsIntegration()],
   // BlurImage runs CMS media through sharp at build time, which means every
   // host that serves media has to be authorised here or `astro build` refuses
   // it. `domains` is exact-match only, so staging (cms.testing.hbdragons.de)

@@ -188,6 +188,24 @@ describe("deploy-site workflow content gates", () => {
     expect(DEPLOY_WORKFLOW).toMatch(/release\.txt/);
   });
 
+  // `mirror` skips every .htaccess so the docroot switch is never uploaded by
+  // accident, which also skips the generated _astro/.htaccess that keeps
+  // photos of people out of image search (src/lib/noindex-assets.ts). It has
+  // to be uploaded by name, or the header silently never ships.
+  it("uploads the generated _astro/.htaccess the mirror excludes", () => {
+    expect(DEPLOY_WORKFLOW).toMatch(/mirror -R[^\n]*--exclude-glob \.htaccess/);
+    expect(DEPLOY_WORKFLOW).toMatch(
+      /put -O public_html\/releases\/\$RELEASE_SHA\/_astro apps\/site\/dist\/_astro\/\.htaccess;/,
+    );
+  });
+
+  // A directive Apache rejects in _astro/.htaccess 500s every stylesheet and
+  // script while the HTML still passes the team-link check.
+  it("smoke-tests that an asset under _astro/ is served", () => {
+    expect(DEPLOY_WORKFLOW).toMatch(/ASSET=\$\(grep -o '\/_astro\/[^']*\\\.css'/);
+    expect(DEPLOY_WORKFLOW).toMatch(/"\$ASSET_STATUS" != "200"/);
+  });
+
   it("rolls back automatically when the smoke test fails", () => {
     expect(DEPLOY_WORKFLOW).toMatch(
       /if: failure\(\) && steps\.smoke\.outcome == 'failure' && steps\.live\.outputs\.sha != ''/,
