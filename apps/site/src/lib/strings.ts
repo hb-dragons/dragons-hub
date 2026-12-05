@@ -27,6 +27,7 @@ export const strings = {
     home: "Home",
     news: "News",
     teams: "Teams",
+    teamGroups: { damen: "Damen", herren: "Herren", jugend: "Jugend" },
     uberUns: "Über Uns",
     team: "Team",
     story: "Story",
