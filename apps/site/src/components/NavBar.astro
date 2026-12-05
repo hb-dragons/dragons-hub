@@ -24,9 +24,11 @@ const teams = (await getCollection("teams", publishedOnly))
   .map((entry) => entry.data)
   .sort((a, b) => compareOrderKeys(a._order, b._order));
 const teamGroups = groupTeamsForNav(teams);
-const teamRows = [teamGroups.damen, teamGroups.herren, teamGroups.jugend].filter(
-  (row) => row.length > 0,
-);
+const teamColumns = [
+  { label: strings.nav.teamGroups.damen, teams: teamGroups.damen },
+  { label: strings.nav.teamGroups.herren, teams: teamGroups.herren },
+  { label: strings.nav.teamGroups.jugend, teams: teamGroups.jugend },
+].filter((column) => column.teams.length > 0);
 
 const path = Astro.url.pathname;
 
@@ -105,46 +107,52 @@ const isActiveTeam = (slug: string) => path.includes(slug);
                 </button>
               )}
 
-              {link.slot === "teams" && teamRows.length > 0 && (
+              {link.slot === "teams" && teamColumns.length > 0 && (
                 <div class="nav-panel absolute left-0 right-0 top-full hidden bg-background border border-border rounded-md shadow-lg overflow-hidden">
-                  <div class="flex flex-col gap-2 p-2">
-                    {teamRows.map((row) => (
-                      <div class="flex gap-2">
-                        {row.map((team) => (
-                          <a href={`/teams/${team.slug}/`} class="w-full">
-                            <div class="flex items-center justify-center h-24 relative group overflow-hidden">
-                              {/* A 96px-tall strip behind a black scrim, at most
-                                  a third of the drawer wide. BlurImage's default
-                                  half-viewport sizing pulled an 800w variant
-                                  into it, nine times over, the moment the menu
+                  {/* One row of 4:5 tiles, grouped Damen / Herren / Jugend.
+                      The 2026 team photos are portrait: the wide 96px strips
+                      this replaced cut them down to a band of torsos. Each
+                      group flexes by its team count so every tile comes out
+                      (nearly) the same width. */}
+                  <div class="flex gap-6 p-3">
+                    {teamColumns.map((column) => (
+                      <div style={`flex: ${column.teams.length}`}>
+                        <p class="text-xs font-black uppercase tracking-widest text-primary mb-2">
+                          {column.label}
+                        </p>
+                        <div class="flex gap-2">
+                          {column.teams.map((team) => (
+                            <a
+                              href={`/teams/${team.slug}/`}
+                              class="relative block flex-1 aspect-[4/5] group overflow-hidden rounded-sm"
+                            >
+                              {/* A tile is ~120px wide, so the 320w variant
+                                  covers it at 2x. BlurImage's default
+                                  half-viewport sizing would pull an 800w
+                                  variant, ten times over, the moment the menu
                                   opened. */}
                               <BlurImage
                                 src={mediaUrl(team.teamImage?.url, cmsBase) ?? BANNER_IMAGE.url}
                                 blurhash={team.teamImage?.blurhash ?? BANNER_IMAGE.blurhash}
                                 alt={team.teamImage?.alt ?? team.name}
-                                class="absolute inset-0 w-full h-full"
-                                imgClass="object-cover"
+                                class="w-full h-full"
+                                imgClass="object-cover object-top group-hover:scale-105 transition-transform duration-300"
                                 widths={[320, 640]}
-                                sizes="(max-width: 768px) 100vw, 640px"
+                                sizes="160px"
                               />
-                              <div
-                                class:list={[
-                                  "absolute top-0 left-0 w-full h-full group-hover:!bg-black/80 transition-all duration-300",
-                                  isActiveTeam(team.slug) ? "!bg-black/80" : "!bg-black/70",
-                                ]}
-                              >
+                              <div class="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2 pb-2 pt-8">
+                                <p
+                                  class:list={[
+                                    "font-black text-sm xl:text-lg leading-tight whitespace-nowrap group-hover:text-primary transition-colors duration-300",
+                                    isActiveTeam(team.slug) && "text-primary",
+                                  ]}
+                                >
+                                  {team.name}
+                                </p>
                               </div>
-                              <p
-                                class:list={[
-                                  "font-black z-10 relative text-center w-full text-3xl group-hover:text-primary transition-colors duration-300",
-                                  isActiveTeam(team.slug) && "text-primary",
-                                ]}
-                              >
-                                {team.name}
-                              </p>
-                            </div>
-                          </a>
-                        ))}
+                            </a>
+                          ))}
+                        </div>
                       </div>
                     ))}
                   </div>
