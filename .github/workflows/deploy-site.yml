@@ -207,6 +207,7 @@ jobs:
             set sftp:connect-program 'ssh -a -x -i $HOME/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new';
             mirror -R --parallel=4 --delete --exclude-glob .htaccess apps/site/dist public_html/releases/$RELEASE_SHA;
             put -O public_html/releases/$RELEASE_SHA apps/site/deploy/htaccess-release -o .htaccess;
+            put -O public_html/releases/$RELEASE_SHA/_astro apps/site/dist/_astro/.htaccess;
             put -O public_html apps/site/deploy/swap.php;
             bye"
 
@@ -264,6 +265,19 @@ jobs:
           # (#269). A team link exists only if the CMS returned teams.
           if ! grep -q 'href="/teams/' <<<"$HOMEPAGE"; then
             echo "::error::homepage at $SITE_URL/ serves no team links — content-less release"
+            exit 1
+          fi
+          # _astro/ carries a generated .htaccess (photos of people, noindex).
+          # A directive Apache rejects there would 500 every stylesheet and
+          # script while the HTML above still looks fine, so fetch one.
+          ASSET=$(grep -o '/_astro/[A-Za-z0-9._-]*\.css' <<<"$HOMEPAGE" | head -n 1 || true)
+          if [ -z "$ASSET" ]; then
+            echo "::error::homepage at $SITE_URL/ references no stylesheet under /_astro/"
+            exit 1
+          fi
+          ASSET_STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL$ASSET")
+          if [ "$ASSET_STATUS" != "200" ]; then
+            echo "::error::expected HTTP 200 for $ASSET, got $ASSET_STATUS — _astro/.htaccess may be rejected"
             exit 1
           fi
           # Real 404, not a soft 200 — .htaccess ErrorDocument must be in place.

@@ -9,6 +9,9 @@
  * photo, so the crop is vertical, and a centred crop cut the heads off the
  * 2:3 portraits of the 2026 shoot. A landscape photo is cropped at the sides
  * and is not affected.
+ *
+ * A person's own photo is marked `noindex` so it stays out of image search;
+ * the club banner shown in its place when there is none is not.
  */
 import type { SiteImage } from "../../lib/media";
 import { BANNER_IMAGE } from "../../lib/site-assets";
@@ -56,6 +59,7 @@ const alt = "alt" in img ? (img.alt ?? "") : "";
       src={img.url}
       blurhash={img.blurhash}
       alt={alt}
+      noindex={image !== null}
       class="w-full h-full"
       imgClass="object-cover object-top select-none pointer-events-none"
     />
