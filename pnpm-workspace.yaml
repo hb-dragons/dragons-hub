@@ -18,7 +18,7 @@ overrides:
   react: 19.2.6
   react-native: 0.86.3
   expo-glass-effect: 57.0.5
-  expo-constants: 57.0.23
+  expo-constants: 57.0.25
   # Pinned exactly, so every copy (including the one `@daveyplate/better-auth-ui`
   # pulls in) matches the version the four workspaces declare. Raised from
   # 1.6.23 to 1.7.15 on 2026-11-02 for GHSA-965c-763c-88jm (critical),
@@ -88,8 +88,8 @@ overrides:
   shell-quote: '>=1.11.0 <2'
   svgo: '>=3.3.5 <4'
   vite: '>=8.2.4 <9'
-  'ws@^7': '>=7.5.11 <8'
-  'ws@^8': '>=8.21.0 <9'
+  'ws@^7': '>=7.5.14 <8'
+  'ws@^8': '>=8.23.0 <9'
   # Floors raised 2026-10-08 for advisories published since the last green
   # audit, each to the lowest patched version GitHub names. All transitive:
   # compression via @expo/cli, source-map-js via postcss/sass/magicast,
@@ -104,7 +104,7 @@ overrides:
   # happy-dom via better-auth's vitest peer (GHSA-834v-8h66-3h79); the
   # workspaces that declare happy-dom were raised to ^21.0.4 alongside.
   # `next`, `undici` and `vite` above were raised in the same pass.
-  dompurify: '>=3.4.17 <4'
+  dompurify: '>=3.5.0 <4'
   happy-dom: '>=21.0.4 <22'
   # zod GHSA-mrhx-c7xc-m3w5: the declared ranges were raised to ^4.6.7;
   # this reaches the copy @better-auth/core resolves on its own.
@@ -115,6 +115,14 @@ overrides:
   # GHSA-qr28-fpjm-wq7f. better-auth above was raised in the same pass.
   node-forge: '>=1.4.1 <2'
   decode-uri-component: '>=0.5.1 <0.6'
+  # Floors raised 2026-12-04, same rule, for advisories published since the
+  # last green audit on 2026-11-11. cross-spawn via eslint (GHSA-ghv9-86vm-4v8m
+  # critical, GHSA-m6qr-m48x-3xhh); minimatch 11 via the expo toolchain's glob
+  # (GHSA-cf2h-pxjq-68xw), scoped to its major because 3.x and 10.x are live
+  # in the tree too. `ws` (GHSA-37g9-w4hg-h9qr) and `dompurify`
+  # (GHSA-hrxw-jjj6-2g2j) above were raised in the same pass.
+  cross-spawn: '>=7.1.0 <8'
+  'minimatch@^11': '>=11.0.7 <12'
   '@esbuild-kit/core-utils>esbuild': '>=0.25.0'
   '@instantdb/core>uuid': '>=11.1.1'
 auditConfig:
