@@ -125,11 +125,12 @@ const years =
                 {strings.site.name}
               </h1>
               {/* Two lines, each one unbreakable run of per-character spans.
-                  The longer one is 9.69em (see the style block), so below md
-                  the size is fluid: min() keeps 1.74rem for every common
-                  phone and lets 7.6vw take over on very narrow viewports,
-                  where 9.69em at 7.6vw is ~74% of the width. */}
-              <div class="hero-claim rounded-md text-[min(1.74rem,7.6vw)] md:text-[3.42rem] lg:text-[3.44rem] xl:text-[4.09rem] text-white mt-2">
+                  Every step is sized so the longer line (9.69em, see the
+                  style block) is as wide as the club name above it — 0.777x
+                  the h1's size — which keeps the name the dominant element.
+                  Below md min() lets 7.6vw take over on very narrow
+                  viewports, where 9.69em at 7.6vw is ~74% of the width. */}
+              <div class="hero-claim rounded-md text-[min(1.74rem,7.6vw)] md:text-[2.91rem] xl:text-[3.5rem] text-white mt-2">
                 {
                   claimLines.map((line) => (
                     <div class="whitespace-nowrap leading-[1.05]">
