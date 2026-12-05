@@ -7,9 +7,11 @@ export const strings = {
   site: {
     name: "HB Dragons e.V.",
     logoAlt: "HB Dragons Logo",
+    // The hero sets the claim on two lines: `lead` in club green, `accent`
+    // in orange. Everywhere else it reads as one sentence, joined by a space.
     claim: {
-      courtPart: "One Court, ",
-      culturesPart: "United Cultures",
+      lead: "One Court, One Team,",
+      accent: "United Cultures",
     },
     skipToContent: "Zum Inhalt springen",
     // Vereinsanschrift (Impressum) — schema.org PostalAddress on the home
@@ -253,7 +255,7 @@ export const strings = {
     // Meta descriptions (Task C8). Per-doc CMS overrides win; these are the
     // hand-written fallbacks per route, kept inside the ~155-char budget.
     defaultDescription:
-      "HB Dragons e.V. – Basketballverein aus Hannover. One Court, United Cultures: Teams für Damen, Herren und Jugend, News, Spielplan und Probetraining.",
+      "HB Dragons e.V. – Basketballverein aus Hannover. One Court, One Team, United Cultures: Teams für Damen, Herren und Jugend, News, Spielplan und Probetraining.",
     news: "Aktuelle News der HB Dragons: Spielberichte, Neuigkeiten und Geschichten aus dem Verein – Basketball in Hannover.",
     teams:
       "Alle Teams der HB Dragons im Überblick: Damen-, Herren- und Jugendmannschaften des Basketballvereins aus Hannover.",
