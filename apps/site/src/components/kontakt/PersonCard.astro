@@ -4,6 +4,11 @@
  * photo (club banner fallback), angled md+ clip for the Vorstand band, and
  * the gradient overlay with role/name/email. The legacy `tasks` prop was
  * dead (never rendered) and is dropped.
+ *
+ * The photo is anchored to its top edge. The card is wider than a portrait
+ * photo, so the crop is vertical, and a centred crop cut the heads off the
+ * 2:3 portraits of the 2026 shoot. A landscape photo is cropped at the sides
+ * and is not affected.
  */
 import type { SiteImage } from "../../lib/media";
 import { BANNER_IMAGE } from "../../lib/site-assets";
@@ -52,7 +57,7 @@ const alt = "alt" in img ? (img.alt ?? "") : "";
       blurhash={img.blurhash}
       alt={alt}
       class="w-full h-full"
-      imgClass="object-cover select-none pointer-events-none"
+      imgClass="object-cover object-top select-none pointer-events-none"
     />
   </div>
 
