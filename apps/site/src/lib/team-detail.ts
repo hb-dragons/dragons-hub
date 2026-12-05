@@ -37,7 +37,12 @@ export function toSiteImage(
 export interface TrainerDisplay {
   name: string;
   image: SiteImage | null;
+  /** True for a Co-Trainer; the hero labels them "Co-Coach" instead of "Coach". */
+  assistant: boolean;
 }
+
+/** The Hub's role value for an assistant coach (`TEAM_STAFF_ROLES` in @dragons/shared). */
+const CO_TRAINER_ROLE = "co_trainer";
 
 /** How many coaches the hero has room for: one panel each beside the team photo. */
 const HERO_TRAINER_LIMIT = 2;
@@ -56,6 +61,7 @@ export function heroTrainers(
   return (staff ?? []).slice(0, HERO_TRAINER_LIMIT).map((coach) => ({
     name: coach.name,
     image: coach.photoUrl === null ? null : { url: coach.photoUrl, alt: coach.name },
+    assistant: coach.role === CO_TRAINER_ROLE,
   }));
 }
 

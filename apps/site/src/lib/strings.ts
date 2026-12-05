@@ -213,6 +213,7 @@ export const strings = {
     heading: "Teams",
     overlayTeam: "Team",
     coach: "Coach",
+    coCoach: "Co-Coach",
     trainerFallback: "Trainer",
     lastGame: "Letztes Spiel",
     nextGame: "Nächstes Spiel",

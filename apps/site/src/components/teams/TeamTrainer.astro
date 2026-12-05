@@ -26,7 +26,7 @@
 import type { SiteImage } from "../../lib/media";
 import { BANNER_IMAGE } from "../../lib/site-assets";
 import { strings } from "../../lib/strings";
-import { heroCoachLayout } from "../../lib/team-detail";
+import { heroCoachLayout, type TrainerDisplay } from "../../lib/team-detail";
 import BlurImage from "../BlurImage.astro";
 import ImageTextOverlay from "../ImageTextOverlay.astro";
 
@@ -34,7 +34,7 @@ interface Props {
   teamImage: SiteImage | null;
   leagueName: string | null;
   /** Up to two coaches, head coach first (src/lib/team-detail.ts). */
-  trainers: { name: string; image: SiteImage | null }[];
+  trainers: TrainerDisplay[];
   /** True when the team photo is taller than wide (src/lib/team-band.ts). */
   portrait?: boolean;
 }
@@ -44,7 +44,7 @@ const team = teamImage ?? BANNER_IMAGE;
 const layout = heroCoachLayout(portrait, trainers.length);
 const two = layout === "stack";
 // No coach still gets one panel: the club banner under the plain "Trainer" title.
-const panels: ({ name: string; image: SiteImage | null } | null)[] =
+const panels: (TrainerDisplay | null)[] =
   trainers.length === 0 ? [null] : trainers.slice(0, 2);
 
 /** Mobile card look every panel shares; md+ drops it for the clipped frame. */
@@ -126,7 +126,11 @@ const coachImgClass = portrait || two ? "object-cover object-top" : "object-cove
               imgClass={coachImgClass}
             />
             {trainer ? (
-              <ImageTextOverlay title={trainer.name} subTitle={strings.teams.coach} class={overlayClass(index)} />
+              <ImageTextOverlay
+                title={trainer.name}
+                subTitle={trainer.assistant ? strings.teams.coCoach : strings.teams.coach}
+                class={overlayClass(index)}
+              />
             ) : (
               <ImageTextOverlay title={strings.teams.trainerFallback} />
             )}

@@ -20,6 +20,7 @@ describe("heroTrainers", () => {
       {
         name: "Emily Gust",
         image: { url: "https://api.example/public/staff/1/photo?v=abc.webp", alt: "Emily Gust" },
+        assistant: false,
       },
     ]);
   });
@@ -27,6 +28,11 @@ describe("heroTrainers", () => {
   it("shows two coaches in API order — Trainer before Co-Trainer", () => {
     const shown = heroTrainers([coach(), coach({ id: 2, name: "Ben Adler", role: "co_trainer" })]);
     expect(shown.map((trainer) => trainer.name)).toEqual(["Emily Gust", "Ben Adler"]);
+  });
+
+  it("marks a Co-Trainer as assistant, so the hero can label them Co-Coach", () => {
+    const shown = heroTrainers([coach(), coach({ id: 2, name: "Ben Adler", role: "co_trainer" })]);
+    expect(shown.map((trainer) => trainer.assistant)).toEqual([false, true]);
   });
 
   it("stops at two — the hero has one panel per coach beside the team photo", () => {
@@ -39,7 +45,9 @@ describe("heroTrainers", () => {
   });
 
   it("keeps a coach without a portrait, so the panel falls back to the banner", () => {
-    expect(heroTrainers([coach({ photoUrl: null })])).toEqual([{ name: "Emily Gust", image: null }]);
+    expect(heroTrainers([coach({ photoUrl: null })])).toEqual([
+      { name: "Emily Gust", image: null, assistant: false },
+    ]);
   });
 
   it("is empty when the team has no staff", () => {
