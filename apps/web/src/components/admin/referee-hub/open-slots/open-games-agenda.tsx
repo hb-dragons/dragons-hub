@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import { clubDayAnchor, daysUntilKickoff, type RefereeGameListItem } from "@dragons/shared";
 import { cn } from "@dragons/ui/lib/utils";
 import { ErrorState } from "@/components/ui/error-state";

@@ -1,7 +1,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { useTranslations, useFormatter, useLocale } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
+import { useFormatter } from "@/lib/use-formatter"
 import useSWR, { useSWRConfig } from "swr"
 import { queries } from "@/lib/swr-queries"
 import { SeasonContextSelect } from "@/components/admin/seasons/season-context-select"

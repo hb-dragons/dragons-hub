@@ -7,6 +7,7 @@ import useSWR from "swr";
 vi.mock("next-intl", () => ({
   useTranslations: () => (k: string, v?: Record<string, unknown>) =>
     k === "matchup" && v ? `${v.home} vs ${v.guest}` : k === "slot.label" && v ? `SR${v.n}` : k,
+  useLocale: () => "de",
   useFormatter: () => ({ dateTime: (d: Date) => d.toISOString().slice(0, 10) }),
 }));
 

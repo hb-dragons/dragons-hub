@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import useSWR from "swr";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CalendarDays } from "lucide-react";

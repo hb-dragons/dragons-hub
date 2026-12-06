@@ -1,7 +1,8 @@
 "use client";
 
 import useSWR, { useSWRConfig } from "swr";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import { clubDayAnchor, type RefereeGameListItem } from "@dragons/shared";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@dragons/ui/components/sheet";
 import { queries } from "@/lib/swr-queries";

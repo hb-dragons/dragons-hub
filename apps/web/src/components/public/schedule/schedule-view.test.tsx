@@ -5,6 +5,7 @@ import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-libra
 import type { MatchListItem } from "@dragons/shared";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "de",
   useFormatter: () => ({ dateTime: (d: Date) => d.toISOString().slice(0, 10) }),
   useTranslations: () => (k: string) => k,
 }));

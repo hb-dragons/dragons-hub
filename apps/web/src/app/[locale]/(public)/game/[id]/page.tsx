@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getPublicServerApi } from "@/lib/api.server";
-import { getTranslations, getFormatter } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
+import { getFormatter } from "@/lib/get-formatter";
 import { Link } from "@/lib/navigation";
 import type { PublicMatchDetail, FormEntry } from "@dragons/shared";
 import { resolveTeamName } from "@/components/public/schedule/types";

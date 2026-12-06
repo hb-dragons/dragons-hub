@@ -1,7 +1,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { useFormatter, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
+import { useFormatter } from "@/lib/use-formatter"
 import type { ColumnDef, FilterFn, Row } from "@tanstack/react-table"
 import {
   Ban,

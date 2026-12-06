@@ -33,7 +33,9 @@ export default defineConfig({
         // and resolves the patched @radix-ui/react-compose-refs alias defined
         // above. Without inlining, the alias would not apply to imports inside
         // pre-bundled node_modules.
-        inline: [/@radix-ui/, /radix-ui/],
+        // next-intl is inlined too: its ESM middleware imports the bare
+        // specifier `next/server`, which Node cannot resolve without Vite.
+        inline: [/@radix-ui/, /radix-ui/, /next-intl/],
       },
     },
     coverage: {

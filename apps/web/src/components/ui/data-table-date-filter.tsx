@@ -1,6 +1,7 @@
 "use client"
 
-import { useTranslations, useFormatter } from "next-intl"
+import { useTranslations } from "next-intl"
+import { useFormatter } from "@/lib/use-formatter"
 import type { Column } from "@tanstack/react-table"
 import { CalendarIcon } from "lucide-react"
 import { Button } from "@dragons/ui/components/button"

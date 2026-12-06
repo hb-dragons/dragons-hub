@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import useSWR from "swr";
 import { queries } from "@/lib/swr-queries";
 import {

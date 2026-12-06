@@ -91,9 +91,9 @@ describe("OpenGamesAgenda", () => {
 
     const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual([
-      expect.stringMatching(/^Thursday, October 8.*today.*1 open slot$/),
-      expect.stringMatching(/^Saturday, October 10.*in 2 days.*2 open slots$/),
-      expect.stringMatching(/^Tuesday, October 20.*in 12 days.*1 open slot$/),
+      expect.stringMatching(/^Thursday, 8\. October.*today.*1 open slot$/),
+      expect.stringMatching(/^Saturday, 10\. October.*in 2 days.*2 open slots$/),
+      expect.stringMatching(/^Tuesday, 20\. October.*in 12 days.*1 open slot$/),
     ]);
   });
 

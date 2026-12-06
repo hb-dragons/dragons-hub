@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import { useRouter } from "@/lib/navigation";
 import { Link } from "@/lib/navigation";
 import useSWR, { useSWRConfig } from "swr";

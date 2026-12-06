@@ -1,7 +1,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { useTranslations, useFormatter } from "next-intl"
+import { useTranslations } from "next-intl"
+import { useFormatter } from "@/lib/use-formatter"
 import useSWR from "swr"
 import { Plus, SearchIcon, Users } from "lucide-react"
 import { authClient } from "@/lib/auth-client"

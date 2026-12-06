@@ -122,6 +122,7 @@ Write direct, specific prose. Avoid filler words and vague adjectives. Add `ai-s
 - API calls via `apps/web/src/lib/api.ts`
 - Every route sits under a `[locale]` segment (next-intl); admin pages live in `app/[locale]/admin/`
 - Dates and times go through `packages/shared/src/kickoff.ts` (`@dragons/shared`) — never `toISOString().slice(0, 10)` or `new Date(day + "T00:00:00")`. Tests that touch them must force a non-Berlin `TZ`
+- Dates render in German order (`06.12.2026`, `18:30`) in every UI locale; only weekday and month names follow the language. Get the formatter from `@/lib/use-formatter` / `@/lib/get-formatter`, never straight from `next-intl` (ESLint rejects it), and use `formatGermanDateTime` (`@/lib/german-dates`) instead of a raw `Intl.DateTimeFormat(locale)`. The locale comes from the URL prefix alone: `localeDetection` and the locale cookie are off, so an unprefixed URL is always German
 - **Design System:** Read `packages/ui/DESIGN-SYSTEM.md` before building any UI
 
 ### SDK Types

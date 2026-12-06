@@ -1,7 +1,8 @@
 "use client";
 
 import useSWR from "swr";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import { formatKickoff } from "@/lib/format-kickoff";
 import { queries } from "@/lib/swr-queries";
 import type { RefereeGameListItem, RefereeListItem } from "@dragons/shared";

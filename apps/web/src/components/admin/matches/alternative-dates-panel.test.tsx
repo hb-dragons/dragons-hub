@@ -242,8 +242,8 @@ describe("AlternativeDatesPanel", () => {
     expect(mocks.alternativeDates).toHaveBeenCalledWith(7, undefined);
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(2);
-    expect(items[0]).toHaveTextContent("03/14/2026");
-    expect(items[1]).toHaveTextContent("03/15/2026");
+    expect(items[0]).toHaveTextContent("Sat, 14.03.26");
+    expect(items[1]).toHaveTextContent("Sun, 15.03.26");
   });
 
   it("shows the effective range the server returned in the pickers", async () => {
@@ -422,9 +422,9 @@ describe("AlternativeDatesPanel", () => {
     // English.
     expect(halls[0]).toHaveTextContent("Drachenhalle");
     expect(halls[0]).toHaveTextContent("current hall");
-    expect(halls[0]).toHaveTextContent("Hall time 10:00 AM – 06:00 PM");
-    expect(halls[0]).toHaveTextContent("11:00 AM – 12:40 PM Damen 1 – Wolves");
-    expect(halls[0]).toHaveTextContent("Suggested kickoff: 01:30 PM");
+    expect(halls[0]).toHaveTextContent("Hall time 10:00 – 18:00");
+    expect(halls[0]).toHaveTextContent("11:00 – 12:40 Damen 1 – Wolves");
+    expect(halls[0]).toHaveTextContent("Suggested kickoff: 13:30");
     expect(halls[1]).toHaveTextContent("Arena am Park");
     expect(halls[1]).not.toHaveTextContent("current hall");
     expect(halls[1]).toHaveTextContent("No hall time");
