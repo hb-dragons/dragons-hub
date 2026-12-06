@@ -218,9 +218,6 @@ function SignInBlock() {
       <Text style={[textStyles.sectionTitle, { color: colors.foreground, textAlign: "center" }]}>
         {i18n.t("auth.staffSignInPrompt")}
       </Text>
-      <Text style={[textStyles.body, { color: colors.mutedForeground, textAlign: "center" }]}>
-        {i18n.t("auth.staffSignInHint")}
-      </Text>
       <Pressable
         accessibilityRole="button"
         // Replaces the Profile sheet rather than stacking the sign-in sheet
