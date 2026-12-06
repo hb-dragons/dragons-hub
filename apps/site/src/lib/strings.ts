@@ -217,7 +217,7 @@ export const strings = {
     overlayTeam: "Team",
     coach: "Coach",
     coCoach: "Co-Coach",
-    trainerFallback: "Trainer",
+    trainerFallback: "Trainer:in",
     lastGame: "Letztes Spiel",
     nextGame: "Nächstes Spiel",
     tabGames: "Spielplan",
@@ -262,7 +262,7 @@ export const strings = {
     teams:
       "Alle Teams der HB Dragons im Überblick: Damen-, Herren- und Jugendmannschaften des Basketballvereins aus Hannover.",
     teamDescriptionTail:
-      " bei den HB Dragons: Trainingszeiten, Trainer, Spielplan und Tabelle – Basketball in Hannover.",
+      " bei den HB Dragons: Trainingszeiten, Trainer:innen, Spielplan und Tabelle – Basketball in Hannover.",
     spielplan:
       "Der komplette Spielplan der HB Dragons: alle Heim- und Auswärtsspiele unserer Teams mit Terminen, Hallen und Ergebnissen.",
     shop: "Der offizielle Fanshop der HB Dragons: Trikots, Hoodies und mehr im Dragons-Design.",
@@ -277,7 +277,7 @@ export const strings = {
     story:
       "Die Geschichte der HB Dragons: von der Gründung bis heute – alle Meilensteine unseres Vereins im Zeitstrahl.",
     kontakt:
-      "Kontakt zu den HB Dragons: Vorstand, Ansprechpartner und Coaches des Basketballvereins aus Hannover.",
+      "Kontakt zu den HB Dragons: Vorstand, Ansprechpersonen und Coaches des Basketballvereins aus Hannover.",
     impressum: "Impressum der HB Dragons e.V. mit allen Anbieterangaben gemäß § 5 DDG.",
     datenschutz:
       "Datenschutzerklärung der HB Dragons e.V.: Informationen zur Verarbeitung personenbezogener Daten auf dieser Website, in der Web-App und in der Dragons App.",

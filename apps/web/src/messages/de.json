@@ -7,14 +7,14 @@
     "brand": "Dragons Admin",
     "dashboard": "Dashboard",
     "matches": "Spiele",
-    "referees": "Schiedsrichter",
+    "referees": "Schiris",
     "teams": "Teams",
     "sync": "Synchronisation",
     "seasons": "Saisons",
     "settings": "Einstellungen",
     "standings": "Tabellen",
     "venues": "Hallen",
-    "users": "Benutzer",
+    "users": "Benutzer:innen",
     "board": "Board",
     "bookings": "Hallenbelegung",
     "menu": "Menü",
@@ -36,7 +36,7 @@
     "title": "Kommandozentrale",
     "subtitle": "Operatives Dashboard",
     "kpi": {
-      "referees": "Aktive Schiedsrichter",
+      "referees": "Aktive Schiris",
       "upcomingMatches": "Anstehende Spiele",
       "leaguePosition": "Beste Position",
       "teamsTracked": "Teams"
@@ -44,7 +44,7 @@
     "urgentTasks": {
       "title": "Dringende Aufgaben",
       "noTasks": "Alles erledigt — keine offenen Aufgaben",
-      "unreffedMatches": "{count, plural, one {# Spiel} other {# Spiele}} ohne Schiedsrichter",
+      "unreffedMatches": "{count, plural, one {# Spiel} other {# Spiele}} ohne Schiris",
       "pendingBookings": "{count, plural, one {# Buchung} other {# Buchungen}} zur Bestätigung",
       "syncError": "Letzte Synchronisation fehlgeschlagen"
     },
@@ -105,7 +105,7 @@
     "syncFailed": "SR-Synchronisation fehlgeschlagen"
   },
   "refereeHistory": {
-    "title": "Schiedsrichter-Historie",
+    "title": "Schiri-Historie",
     "tab": {
       "workload": "Pensum",
       "games": "Spiele"
@@ -254,8 +254,8 @@
       "home": "Heim",
       "guest": "Gast",
       "score": "Ergebnis",
-      "anschreiber": "Anschreiber",
-      "zeitnehmer": "Zeitnehmer",
+      "anschreiber": "Anschreiber:in",
+      "zeitnehmer": "Zeitnehmer:in",
       "shotclock": "Shotclock",
       "comment": "Kommentar"
     },
@@ -291,7 +291,7 @@
       "title": "Ausweichtermine",
       "back": "Zurück zum Spiel",
       "caveats": {
-        "opponentGamesOutsideTrackedLeagues": "Spiele des Gegners außerhalb der von uns verfolgten Ligen sind nicht bekannt."
+        "opponentGamesOutsideTrackedLeagues": "Spiele des gegnerischen Teams außerhalb der von uns verfolgten Ligen sind nicht bekannt."
       },
       "from": "Von",
       "to": "Bis",
@@ -304,12 +304,12 @@
         "closed": "Alle Hallen geschlossen",
         "away": "Auswärts"
       },
-      "awayVenue": "Halle: Gegner",
+      "awayVenue": "Halle: gegnerisches Team",
       "suggestedKickoff": "Vorschlag: {time} Uhr",
       "loading": "Termine werden gesucht",
       "flags": {
         "outsideRoundWindow": "Außerhalb des Spieltagsfensters",
-        "coachCollision": "Trainer auch bei {team}"
+        "coachCollision": "Trainer:in auch bei {team}"
       },
       "empty": "In diesem Zeitraum ist kein Wochenendtag frei.",
       "error": "Die Ausweichtermine konnten nicht geladen werden.",
@@ -358,8 +358,8 @@
       "team": "Team",
       "teamPlaceholder": "Team auswählen...",
       "setAll": "Alle setzen",
-      "anschreiber": "Anschreiber",
-      "zeitnehmer": "Zeitnehmer",
+      "anschreiber": "Anschreiber:in",
+      "zeitnehmer": "Zeitnehmer:in",
       "shotclock": "Shotclock",
       "placeholder": "Team auswählen...",
       "clear": "{role} zurücksetzen"
@@ -396,11 +396,11 @@
       "local": "Lokal"
     },
     "referees": {
-      "title": "Schiedsrichter",
+      "title": "Schiris",
       "open": "Offen",
       "confirmed": "Bestätigt",
       "requested": "Beantragt",
-      "none": "Keine Schiedsrichter-Daten verfügbar"
+      "none": "Keine Schiri-Daten verfügbar"
     },
     "divergence": {
       "title": "Abweichungen",
@@ -515,8 +515,8 @@
         "team": "Team",
         "standing": "Tabelle",
         "venue": "Halle",
-        "referee": "Schiedsrichter",
-        "refereeRole": "Schiedsrichter-Rolle",
+        "referee": "Schiri",
+        "refereeRole": "Schiri-Rolle",
         "refereeGame": "SR-Spiel"
       },
       "action": {
@@ -551,9 +551,9 @@
     }
   },
   "referees": {
-    "title": "Schiedsrichter",
-    "empty": "Keine Schiedsrichter gefunden",
-    "searchPlaceholder": "Schiedsrichter suchen...",
+    "title": "Schiris",
+    "empty": "Keine Schiris gefunden",
+    "searchPlaceholder": "Schiris suchen...",
     "columns": {
       "lastName": "Nachname",
       "firstName": "Vorname",
@@ -564,10 +564,10 @@
     },
     "rules": {
       "title": "Einsatzregeln für {name}",
-      "description": "Keine Regeln = Schiedsrichter sieht alle Heimspiele. Regeln schränken die Sichtbarkeit auf die angegebenen Teams und Positionen ein.",
+      "description": "Keine Regeln = Schiri sieht alle Heimspiele. Regeln schränken die Sichtbarkeit auf die angegebenen Teams und Positionen ein.",
       "selectTeam": "Team auswählen...",
       "addRule": "Regel hinzufügen",
-      "noRules": "Keine Regeln definiert — Schiedsrichter sieht alle Heimspiele.",
+      "noRules": "Keine Regeln definiert — Schiri sieht alle Heimspiele.",
       "save": "Speichern",
       "saving": "Speichern...",
       "cancel": "Abbrechen",
@@ -577,8 +577,8 @@
       "saveFailed": "Fehler beim Speichern der Regeln",
       "visibility": {
         "title": "Einstellungen",
-        "ownClub": "Eigener Vereins-Schiedsrichter",
-        "ownClubDescription": "Dieser Schiedsrichter gehört zu unserem Verein",
+        "ownClub": "Schiri des eigenen Vereins",
+        "ownClubDescription": "Diese Person gehört zu unserem Verein",
         "allHomeGames": "Alle Heimspiele",
         "allHomeGamesDescription": "Alle Heimspiele anzeigen (außer gesperrte Teams)",
         "awayGames": "Auswärtsspiele",
@@ -645,7 +645,7 @@
       "column": "Staff",
       "open": "Staff",
       "title": "Team-Staff",
-      "subtitle": "Trainerinnen und Trainer von {team} in dieser Saison.",
+      "subtitle": "Trainer:innen von {team} in dieser Saison.",
       "empty": "Für dieses Team ist noch kein Staff hinterlegt.",
       "add": "Staff hinzufügen",
       "remove": "Entfernen",
@@ -655,15 +655,15 @@
       "phone": "Telefon",
       "email": "E-Mail",
       "licence": "Lizenz",
-      "refereeContact": "Ansprechpartner für Schiedsrichter",
+      "refereeContact": "Kontakt für Schiris",
       "portrait": "Portrait",
       "portraitUpload": "Portrait hochladen",
       "portraitReplace": "Portrait ersetzen",
       "portraitAlt": "Portrait von {name}",
       "portraitFailed": "Portrait konnte nicht hochgeladen werden.",
       "roles": {
-        "trainer": "Trainer",
-        "co_trainer": "Co-Trainer"
+        "trainer": "Trainer:in",
+        "co_trainer": "Co-Trainer:in"
       },
       "noContactData": "Keine Kontaktdaten hinterlegt.",
       "editPerson": "Person {name} bearbeiten",
@@ -674,11 +674,11 @@
     }
   },
   "users": {
-    "title": "Benutzer",
+    "title": "Benutzer:innen",
     "description": "Benutzerkonten und Berechtigungen verwalten",
-    "empty": "Keine Benutzer gefunden",
-    "searchPlaceholder": "Benutzer suchen...",
-    "addUser": "Benutzer hinzufügen",
+    "empty": "Keine Benutzer:innen gefunden",
+    "searchPlaceholder": "Benutzer:innen suchen...",
+    "addUser": "Benutzer:in hinzufügen",
     "columns": {
       "name": "Name",
       "email": "E-Mail",
@@ -689,13 +689,13 @@
     "roles": {
       "admin": "Admin",
       "superadmin": "Super-Admin",
-      "refereeAdmin": "Schiedsrichter-Admin",
+      "refereeAdmin": "Schiri-Admin",
       "venueManager": "Hallenverwalter",
       "teamManager": "Team-Manager",
-      "coach": "Trainer"
+      "coach": "Trainer:in"
     },
     "noRole": "Keine Rolle",
-    "refereeBadge": "Schiedsrichter",
+    "refereeBadge": "Schiri",
     "status": {
       "active": "Aktiv",
       "banned": "Gesperrt"
@@ -705,16 +705,16 @@
       "changeRole": "Rolle ändern",
       "editRoles": "Rollen bearbeiten",
       "setPassword": "Passwort setzen",
-      "ban": "Benutzer sperren",
-      "unban": "Benutzer entsperren",
-      "delete": "Benutzer löschen",
-      "makeReferee": "Zum Schiedsrichter machen",
-      "removeReferee": "Schiedsrichterrolle entfernen",
+      "ban": "Benutzer:in sperren",
+      "unban": "Benutzer:in entsperren",
+      "delete": "Benutzer:in löschen",
+      "makeReferee": "Schiri-Rolle vergeben",
+      "removeReferee": "Schiri-Rolle entfernen",
       "linkStaff": "Mit Staff verknüpfen",
       "unlinkStaff": "Staff-Verknüpfung entfernen"
     },
     "createDialog": {
-      "title": "Benutzer erstellen",
+      "title": "Benutzer:in erstellen",
       "description": "Neues Benutzerkonto mit temporärem Passwort erstellen.",
       "nameLabel": "Name",
       "namePlaceholder": "Vollständiger Name",
@@ -723,11 +723,11 @@
       "passwordLabel": "Temporäres Passwort",
       "passwordPlaceholder": "Temporäres Passwort eingeben",
       "roleLabel": "Rolle",
-      "create": "Benutzer erstellen",
+      "create": "Benutzer:in erstellen",
       "creating": "Wird erstellt..."
     },
     "editDialog": {
-      "title": "Benutzer bearbeiten",
+      "title": "Benutzer:in bearbeiten",
       "description": "Benutzerdaten aktualisieren.",
       "nameLabel": "Name",
       "emailLabel": "E-Mail",
@@ -743,22 +743,22 @@
       "confirming": "Wird gesetzt..."
     },
     "banDialog": {
-      "title": "Benutzer sperren",
+      "title": "Benutzer:in sperren",
       "description": "{name} vom Zugriff auf das System sperren.",
       "reasonLabel": "Grund",
       "reasonPlaceholder": "Optionaler Sperrgrund",
       "expiresLabel": "Läuft ab nach (Tage)",
       "expiresPlaceholder": "Leer lassen für dauerhaft",
-      "confirm": "Benutzer sperren",
+      "confirm": "Benutzer:in sperren",
       "confirming": "Wird gesperrt..."
     },
     "unbanConfirm": {
-      "title": "Benutzer entsperren",
+      "title": "Benutzer:in entsperren",
       "description": "Möchten Sie {name} wirklich entsperren?",
       "confirm": "Entsperren"
     },
     "deleteConfirm": {
-      "title": "Benutzer löschen",
+      "title": "Benutzer:in löschen",
       "description": "{name} und alle zugehörigen Daten werden dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen"
     },
@@ -769,10 +769,10 @@
       "saving": "Wird gespeichert..."
     },
     "linkRefereeDialog": {
-      "title": "Schiedsrichter verknüpfen",
-      "description": "Wählen Sie einen Schiedsrichter für {name}",
-      "searchPlaceholder": "Schiedsrichter suchen...",
-      "noResults": "Keine Schiedsrichter gefunden",
+      "title": "Schiri verknüpfen",
+      "description": "Schiri für {name} auswählen",
+      "searchPlaceholder": "Schiris suchen...",
+      "noResults": "Keine Schiris gefunden",
       "selected": "Ausgewählt",
       "linking": "Verknüpfe...",
       "link": "Verknüpfen"
@@ -788,21 +788,21 @@
       "noTeams": "Keinem Team zugeordnet"
     },
     "toast": {
-      "created": "Benutzer erfolgreich erstellt",
-      "updated": "Benutzer erfolgreich aktualisiert",
-      "deleted": "Benutzer erfolgreich gelöscht",
-      "banned": "Benutzer erfolgreich gesperrt",
-      "unbanned": "Benutzer erfolgreich entsperrt",
+      "created": "Benutzer:in erfolgreich erstellt",
+      "updated": "Benutzer:in erfolgreich aktualisiert",
+      "deleted": "Benutzer:in erfolgreich gelöscht",
+      "banned": "Benutzer:in erfolgreich gesperrt",
+      "unbanned": "Benutzer:in erfolgreich entsperrt",
       "roleChanged": "Rolle erfolgreich geändert",
       "passwordSet": "Passwort erfolgreich gesetzt",
-      "createFailed": "Benutzer konnte nicht erstellt werden",
-      "updateFailed": "Benutzer konnte nicht aktualisiert werden",
-      "deleteFailed": "Benutzer konnte nicht gelöscht werden",
-      "banFailed": "Benutzer konnte nicht gesperrt werden",
-      "unbanFailed": "Benutzer konnte nicht entsperrt werden",
+      "createFailed": "Benutzer:in konnte nicht erstellt werden",
+      "updateFailed": "Benutzer:in konnte nicht aktualisiert werden",
+      "deleteFailed": "Benutzer:in konnte nicht gelöscht werden",
+      "banFailed": "Benutzer:in konnte nicht gesperrt werden",
+      "unbanFailed": "Benutzer:in konnte nicht entsperrt werden",
       "roleChangeFailed": "Rolle konnte nicht geändert werden",
       "passwordSetFailed": "Passwort konnte nicht gesetzt werden",
-      "refereeLinked": "Schiedsrichter erfolgreich verknüpft",
+      "refereeLinked": "Schiri erfolgreich verknüpft",
       "refereeLinkFailed": "Verknüpfung fehlgeschlagen",
       "staffLinked": "Staff erfolgreich verknüpft",
       "staffLinkFailed": "Staff-Verknüpfung fehlgeschlagen",
@@ -876,7 +876,7 @@
     },
     "comments": {
       "empty": "Noch keine Kommentare.",
-      "unknownUser": "Unbekannte/r Nutzer/in"
+      "unknownUser": "Unbekannte:r Nutzer:in"
     },
     "task": {
       "title": "Titel",
@@ -1149,8 +1149,8 @@
       "details": "Details",
       "venue": "Halle",
       "address": "Adresse",
-      "scorer": "Anschreiber",
-      "timekeeper": "Zeitnehmer",
+      "scorer": "Anschreiber:in",
+      "timekeeper": "Zeitnehmer:in",
       "status": "Status",
       "confirmed": "Bestätigt",
       "cancelled": "Abgesagt",
@@ -1212,8 +1212,8 @@
       "guest": "Gast",
       "venue": "Halle",
       "score": "Ergebnis",
-      "anschreiber": "Anschreiber",
-      "zeitnehmer": "Zeitnehmer",
+      "anschreiber": "Anschreiber:in",
+      "zeitnehmer": "Zeitnehmer:in",
       "shotclock": "Shotclock",
       "comment": "Kommentar"
     }
@@ -1335,7 +1335,7 @@
     "entityTypes": {
       "match": "Spiel",
       "booking": "Buchung",
-      "referee": "Schiedsrichter",
+      "referee": "Schiri",
       "task": "Aufgabe",
       "unknown": "Sonstiges"
     },
@@ -1404,7 +1404,7 @@
     "audienceRole": "Zielgruppe",
     "audienceRoles": {
       "admin": "Admins",
-      "referee": "Schiedsrichter"
+      "referee": "Schiri"
     },
     "locale": "Sprache",
     "locales": {
@@ -1451,9 +1451,9 @@
     "entityTypes": {
       "match": "Spiel",
       "booking": "Buchung",
-      "referee": "Schiedsrichter",
+      "referee": "Schiri",
       "task": "Aufgabe",
-      "user": "Benutzer"
+      "user": "Benutzer:in"
     },
     "urgencyLabels": {
       "immediate": "Sofort",
@@ -1489,11 +1489,11 @@
     "payloadPlaceholder": "'{\"field\": \"value\"}'"
   },
   "refereeHub": {
-    "title": "Schiedsrichter",
-    "subtitle": "Schiedsrichter verwalten und offene Spiele besetzen",
+    "title": "Schiris",
+    "subtitle": "Schiris verwalten und offene Spiele besetzen",
     "tabs": {
       "openSlots": "Offene Spiele",
-      "referees": "Schiedsrichter"
+      "referees": "Schiris"
     },
     "openSlots": {
       "searchPlaceholder": "Team oder Liga suchen",
@@ -1501,11 +1501,11 @@
       "loadError": "Spiele konnten nicht geladen werden.",
       "empty": "Keine Spiele entsprechen Ihren Filtern.",
       "detail": {
-        "notFound": "Spiel nicht gefunden oder benötigt keine Schiedsrichter mehr",
+        "notFound": "Spiel nicht gefunden oder benötigt keine Schiris mehr",
         "otherClub": "Stellt der andere Verein"
       },
       "slot": {
-        "label": "Schiedsrichter {n}",
+        "label": "Schiri {n}",
         "open": "Offen",
         "offered": "Angeboten",
         "unassign": "Entfernen",
@@ -1516,14 +1516,14 @@
         "dismiss": "Schließen"
       },
       "picker": {
-        "searchPlaceholder": "Schiedsrichter suchen…",
+        "searchPlaceholder": "Schiris suchen…",
         "assign": "SR{n} zuweisen",
-        "empty": "Keine passenden Schiedsrichter",
+        "empty": "Keine passenden Schiris",
         "workload": "{n} Spiele",
         "showIneligible": "{n} nicht Einsetzbare anzeigen",
         "hideIneligible": "Nicht Einsetzbare ausblenden",
         "loadingMore": "Lade mehr…",
-        "loadError": "Schiedsrichter konnten nicht geladen werden.",
+        "loadError": "Schiris konnten nicht geladen werden.",
         "resultCount": "{loaded} von {total} geladen",
         "disposition": {
           "notQualifiedSr1": "Keine SR1-Lizenz",
@@ -1580,23 +1580,23 @@
     },
     "referees": {
       "columns": {
-        "ref": "Schiedsrichter",
+        "ref": "Schiri",
         "own": "Vereinseigen",
         "home": "Heimspiele",
         "away": "Auswärts",
         "games": "Spiele"
       },
-      "search": "Schiedsrichter suchen…",
+      "search": "Schiris suchen…",
       "sort": {
         "name": "Name",
         "workloadDesc": "Meiste Spiele",
         "workloadAsc": "Wenigste Spiele"
       },
-      "empty": "Keine Schiedsrichter passen zu den Filtern",
+      "empty": "Keine Schiris passen zu den Filtern",
       "profile": {
         "visibility": {
           "title": "Sichtbarkeit",
-          "ownClub": "Vereinseigener Schiedsrichter",
+          "ownClub": "Schiri des eigenen Vereins",
           "allHome": "Alle Heimspiele erlauben",
           "away": "Auswärtsspiele erlauben"
         },
@@ -1627,7 +1627,7 @@
         "statusForfeited": "Forfeit"
       },
       "loading": "Lädt…",
-      "notFound": "Schiedsrichter nicht gefunden",
+      "notFound": "Schiri nicht gefunden",
       "ownClubBadge": "Vereinseigen",
       "rules": {
         "title": "Team-Regeln",
@@ -1639,7 +1639,7 @@
         "allowSr1": "SR1",
         "allowSr2": "SR2",
         "removeRule": "Regel entfernen",
-        "disabledHint": "Schiedsrichter erst als vereinseigen markieren",
+        "disabledHint": "Schiri erst als vereinseigen markieren",
         "markOwnClub": "Als eigenen Verein markieren",
         "save": {
           "save": "Speichern",
@@ -1666,9 +1666,9 @@
       "apiIdLabel": "API {id}",
       "scopeLabel": "Umfang",
       "sortLabel": "Sortierung",
-      "summary": "{n, plural, one {# Schiedsrichter} other {# Schiedsrichter}}",
+      "summary": "{n, plural, one {# Schiri} other {# Schiris}}",
       "average": "Ø {avg} Spiele",
-      "loadingMore": "Lade weitere Schiedsrichter…",
+      "loadingMore": "Lade weitere Schiris…",
       "flags": {
         "homeAll": "alle",
         "homeRules": "nach Regeln",
@@ -1756,7 +1756,7 @@
     "loadError": "Fehler beim Laden",
     "step1Summary": "KW {week} ({label})",
     "matchesCount": "{count, plural, one {# Spiel} other {# Spiele}}",
-    "photoAlt": "Spielerfoto",
+    "photoAlt": "Spieler:innen-Foto",
     "backgroundAlt": "Hintergrund",
     "photoAndBackgroundLabel": "Foto & Hintergrund",
     "selectMatchesTitle": "Spiele auswählen",
@@ -1774,9 +1774,9 @@
     "backgroundsLoadError": "Fehler beim Laden der Hintergründe",
     "loadingPhotos": "Fotos werden geladen…",
     "loadingBackgrounds": "Hintergründe werden geladen…",
-    "photoLabel": "Spielerfoto",
+    "photoLabel": "Spieler:innen-Foto",
     "backgroundLabel": "Hintergrund",
-    "dragHelpText": "Spielerfoto per Drag & Drop positionieren und mit den Ecken skalieren.",
+    "dragHelpText": "Spieler:innen-Foto per Drag & Drop positionieren und mit den Ecken skalieren.",
     "generateError": "Unbekannter Fehler beim Generieren",
     "retryLabel": "Erneut versuchen",
     "generating": "Wird generiert…",

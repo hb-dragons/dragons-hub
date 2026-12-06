@@ -11,7 +11,7 @@
     "title": "Heute",
     "empty": "Alles erledigt.",
     "emptyHint": "Neue Aufgaben für deine Rollen erscheinen hier.",
-    "openSlots": "%{count} offene Schiedsrichter-Slots brauchen Besetzung",
+    "openSlots": "%{count} offene Schiri-Slots brauchen Besetzung",
     "nextAssignment": "Du pfeifst %{teams}",
     "nextGame": "Nächstes Spiel: %{teams}"
   },
@@ -23,7 +23,7 @@
     "groupSocial": "Social",
     "groupNotifications": "Benachrichtigungen",
     "groupSystem": "System",
-    "officiating": "Schiedsrichter",
+    "officiating": "Schiris",
     "boards": "Boards"
   },
   "home": {
@@ -96,12 +96,12 @@
     "roleSuperadmin": "Superadmin",
     "roleRefereeAdmin": "Schiri-Admin",
     "roleVenueManager": "Hallenverwaltung",
-    "roleTeamManager": "Team-Manager",
-    "roleCoach": "Trainer",
+    "roleTeamManager": "Team-Manager:in",
+    "roleCoach": "Trainer:in",
     "roleReferee": "Schiri",
     "contact": {
       "title": "Meine Kontaktdaten",
-      "hint": "Diese Daten sehen Schiedsrichter vor deinen Spielen.",
+      "hint": "Diese Daten sehen Schiris vor deinen Spielen.",
       "phone": "Telefon",
       "email": "E-Mail",
       "licence": "Lizenz",
@@ -118,7 +118,7 @@
       "row": "Konto löschen",
       "title": "Konto löschen",
       "intro": "Dein Konto hat der Verein für dich angelegt und verwaltet es. Hier bittest du den Verein, es zu schließen.",
-      "recordsStay": "Deine Daten als Schiedsrichter und im Trainer- und Betreuerteam bleiben beim Verein bestehen. Geschlossen wird nur dein Zugang zur App.",
+      "recordsStay": "Deine Daten als Schiri und im Trainings- und Betreuungsteam bleiben beim Verein bestehen. Geschlossen wird nur dein Zugang zur App.",
       "process": "Der Antrag geht an das Datenschutz-Postfach des Vereins. Der Verein deaktiviert oder löscht dein Konto anschließend.",
       "action": "Schließung beantragen",
       "confirmTitle": "Schließung beantragen?",
@@ -172,8 +172,8 @@
     "record": "Bilanz vs %{opponent}",
     "form": "Form (letzte 5)",
     "details": "Details",
-    "scorer": "Anschreiber",
-    "timekeeper": "Zeitnehmer",
+    "scorer": "Anschreiber:in",
+    "timekeeper": "Zeitnehmer:in",
     "status": "Status",
     "cancelled": "Abgesagt",
     "forfeited": "Kampflos",
@@ -205,9 +205,9 @@
     "emptyPast": "Noch keine vergangenen Spiele"
   },
   "refereeGame": {
-    "officials": "Schiedsrichter",
-    "sr1": "Schiedsrichter 1",
-    "sr2": "Schiedsrichter 2",
+    "officials": "Schiris",
+    "sr1": "Schiri 1",
+    "sr2": "Schiri 2",
     "sr1Short": "SR1",
     "sr2Short": "SR2",
     "unassigned": "Noch nicht zugewiesen",
@@ -252,17 +252,17 @@
       "assignSr1": "SR1 zuweisen",
       "assignSr2": "SR2 zuweisen",
       "remove": "Entfernen",
-      "removeConfirmTitle": "Schiedsrichter entfernen?",
+      "removeConfirmTitle": "Schiri entfernen?",
       "removeConfirmMessage": "%{name} wird beim Verband aus der Einteilung entfernt.",
-      "removeSuccess": "Schiedsrichter entfernt",
+      "removeSuccess": "Schiri entfernt",
       "removeFailed": "Entfernen fehlgeschlagen",
       "assignTitle": "%{slot} zuweisen",
       "searchPlaceholder": "Nach Namen suchen…",
-      "noResults": "Keine geeigneten Schiedsrichter gefunden",
+      "noResults": "Keine geeigneten Schiris gefunden",
       "cancel": "Abbrechen",
       "assign": "Zuweisen",
       "assigning": "Weise zu…",
-      "assignSuccess": "Schiedsrichter zugewiesen",
+      "assignSuccess": "Schiri zugewiesen",
       "assignFailed": "Zuweisung fehlgeschlagen",
       "assignConfirmTitle": "%{name} zuweisen?",
       "assignConfirmMessage": "Wird als %{slot} beim Verband eingeteilt.",
@@ -272,8 +272,8 @@
     },
     "kampfgericht": "Kampfgericht",
     "kampfgerichtRole": {
-      "anschreiber": "Anschreiber",
-      "zeitnehmer": "Zeitnehmer",
+      "anschreiber": "Anschreiber:in",
+      "zeitnehmer": "Zeitnehmer:in",
       "shotclock": "Shotclock"
     },
     "contacts": "Kontakt",
@@ -369,8 +369,8 @@
       "set": "Setzen"
     },
     "assignees": {
-      "searchPlaceholder": "Benutzer suchen",
-      "empty": "Keine Benutzer gefunden.",
+      "searchPlaceholder": "Benutzer:innen suchen",
+      "empty": "Keine Benutzer:innen gefunden.",
       "none": "Nicht zugewiesen",
       "title": "Zugewiesene",
       "count": "%{count} zugewiesen"
@@ -515,7 +515,7 @@
   },
   "push": {
     "title": "Mitteilungen vom Verein",
-    "point1": "Wir schicken nur, was dich betrifft: Spielverlegungen, Schiedsrichter-Einsätze und Erinnerungen an Aufgaben.",
+    "point1": "Wir schicken nur, was dich betrifft: Spielverlegungen, Schiri-Einsätze und Erinnerungen an Aufgaben.",
     "point2": "Die Zustellung läuft über den Push-Dienst von Expo an Apple bzw. Google. Auf dem Vereinsserver liegt nur dein Geräte-Token.",
     "point3": "Beim Abmelden wird das Token gelöscht.",
     "point4": "Abschalten kannst du Mitteilungen jederzeit in den Systemeinstellungen.",
@@ -570,8 +570,8 @@
   },
   "teamStaff": {
     "role": {
-      "trainer": "Trainer",
-      "co_trainer": "Co-Trainer"
+      "trainer": "Trainer:in",
+      "co_trainer": "Co-Trainer:in"
     }
   },
   "lockMethod": {
