@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MatchListItem } from "@dragons/shared";
-import { filterByLocation, matchCardModel, scoreLine } from "./match-card";
+import { matchCardModel, scoreLine } from "./match-card";
 
 function match(overrides: Partial<MatchListItem> = {}): MatchListItem {
   return {
@@ -115,19 +115,5 @@ describe("scoreLine", () => {
 
   it("is null without a result", () => {
     expect(scoreLine(matchCardModel(match()))).toBeNull();
-  });
-});
-
-describe("filterByLocation", () => {
-  const home = match({ id: 1 });
-  const away = match({ id: 2, homeIsOwnClub: false, guestIsOwnClub: true });
-
-  it("keeps everything for 'all'", () => {
-    expect(filterByLocation([home, away], "all")).toEqual([home, away]);
-  });
-
-  it("keeps home games for 'home' and away games for 'away'", () => {
-    expect(filterByLocation([home, away], "home")).toEqual([home]);
-    expect(filterByLocation([home, away], "away")).toEqual([away]);
   });
 });

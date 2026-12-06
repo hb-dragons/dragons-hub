@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import type { ReactElement } from "react";
 import {
   View,
@@ -20,7 +20,13 @@ import { MatchCardSchedule } from "@/components/MatchCardSchedule";
 import { publicApi } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
 import { kickoffToday } from "@/lib/format/kickoff";
-import { filterByLocation, type LocationFilter } from "@/lib/ui/match-card";
+import { useTeamFilter } from "@/hooks/useTeamFilter";
+import {
+  filterByTeams,
+  pruneSelection,
+  teamFilterLabel,
+  teamOptions,
+} from "@/lib/schedule/team-filter";
 import { Segmented } from "@/components/ui/Segmented";
 
 type Segment = "upcoming" | "results";
@@ -99,9 +105,22 @@ function MatchList({
 
 /* ── Main Screen ── */
 export default function ScheduleScreen() {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, textStyles } = useTheme();
+  const router = useRouter();
   const [segment, setSegment] = useState<Segment>("upcoming");
-  const [locationFilter, setLocationFilter] = useState<LocationFilter>("all");
+  const { selection, setSelection } = useTeamFilter();
+
+  // Same key as the Teams tab and the filter sheet. Only the pill's label and
+  // the pruning below need it; the list filters on the stored ids alone.
+  const { data: teamsData } = useSWR("teams:all", () => publicApi.getTeams());
+  const options = useMemo(() => teamOptions(teamsData ?? []), [teamsData]);
+
+  // A stored selection can name a squad this season no longer has.
+  useEffect(() => {
+    if (!teamsData) return;
+    const pruned = pruneSelection(selection, options);
+    if (pruned !== selection) setSelection(pruned);
+  }, [teamsData, options, selection, setSelection]);
 
   // Only the visible segment fetches. Both queries pull up to 1000 matches, and
   // issuing them unconditionally doubled the payload on mount for a list the
@@ -159,13 +178,13 @@ export default function ScheduleScreen() {
   const results = resultsData?.items ?? [];
 
   const upcomingMatches = useMemo(
-    () => filterByLocation(upcoming, locationFilter),
-    [upcoming, locationFilter],
+    () => filterByTeams(upcoming, selection),
+    [upcoming, selection],
   );
 
   const resultMatches = useMemo(
-    () => filterByLocation(results, locationFilter),
-    [results, locationFilter],
+    () => filterByTeams(results, selection),
+    [results, selection],
   );
 
   const segments: { key: Segment; label: string }[] = [
@@ -173,14 +192,19 @@ export default function ScheduleScreen() {
     { key: "results", label: i18n.t("schedule.results") },
   ];
 
-  const locationFilters: { key: LocationFilter; label: string }[] = [
-    { key: "all", label: i18n.t("schedule.all") },
-    { key: "home", label: i18n.t("schedule.homeOnly") },
-    { key: "away", label: i18n.t("schedule.away") },
-  ];
+  const filtered = selection.length > 0;
+  const label = teamFilterLabel(selection, options);
+  const pillLabel =
+    label.kind === "all"
+      ? i18n.t("schedule.allTeams")
+      : label.kind === "names"
+        ? label.text
+        : i18n.t("schedule.teamCount", { count: label.count });
+  const shown = segment === "upcoming" ? upcomingMatches : resultMatches;
+  const shownLoading = segment === "upcoming" ? upcomingLoading : resultsLoading;
 
-  // Rendered inside the list, not above it — see `MatchList`. Three pills fit on
-  // any phone width, so they sit in a plain row: a horizontal ScrollView here
+  // Rendered inside the list, not above it — see `MatchList`. One pill that
+  // opens a sheet, rather than a pill per team in a horizontal ScrollView: that
   // would be the first scroll view the native header finds, and the large
   // title would track the pills instead of the matches.
   const controls = (
@@ -189,14 +213,20 @@ export default function ScheduleScreen() {
       <View
         style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md }}
       >
-        {locationFilters.map((filter) => (
-          <FilterPill
-            key={filter.key}
-            label={filter.label}
-            active={locationFilter === filter.key}
-            onPress={() => setLocationFilter(filter.key)}
-          />
-        ))}
+        <FilterPill
+          label={pillLabel}
+          active={filtered}
+          icon="expand"
+          onPress={() => router.push("/team-filter")}
+        />
+        {/* How much the filter left, so a short list reads as filtered, not as broken. */}
+        {filtered && !shownLoading ? (
+          <Text
+            style={[textStyles.caption, { color: colors.mutedForeground, marginLeft: "auto" }]}
+          >
+            {i18n.t("schedule.gameCount", { count: shown.length })}
+          </Text>
+        ) : null}
       </View>
     </>
   );

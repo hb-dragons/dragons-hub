@@ -57,9 +57,13 @@
     "title": "Spielplan",
     "upcoming": "Anstehend",
     "results": "Ergebnisse",
-    "all": "Alle",
-    "homeOnly": "Heim",
-    "away": "Auswärts",
+    "allTeams": "Alle Teams",
+    "teamCount": "%{count} Teams",
+    "gameCount": {
+      "one": "1 Spiel",
+      "other": "%{count} Spiele"
+    },
+    "chooseTeams": "Teams wählen",
     "noMatches": "Keine Spiele gefunden"
   },
   "standings": {

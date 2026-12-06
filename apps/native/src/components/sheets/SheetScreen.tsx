@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
+import { fitSheetBottomPadding } from "@/lib/ui/sheet-padding";
 
 /**
  * How the sheet body is laid out, which follows from its detents (see
@@ -55,7 +56,19 @@ export function SheetScreen({ title, layout = "fit", footer, testID, children }:
 
   if (layout === "fit") {
     return (
-      <View testID={testID} style={{ backgroundColor: colors.background, ...padding }}>
+      <View
+        testID={testID}
+        style={{
+          backgroundColor: colors.background,
+          ...padding,
+          paddingBottom: fitSheetBottomPadding({
+            os: Platform.OS,
+            osVersion: Platform.Version,
+            base: spacing.lg,
+            insetBottom: insets.bottom,
+          }),
+        }}
+      >
         {heading}
         {children}
       </View>

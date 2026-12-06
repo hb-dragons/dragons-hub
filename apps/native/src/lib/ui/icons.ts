@@ -59,6 +59,8 @@ export const ICONS = {
   settings: { ios: "gearshape", android: "settings" },
   /** A fan's way into the account sheet: sign in, language, legal (#395). */
   account: { ios: "person.crop.circle", android: "account_circle" },
+  /** Opens a list of choices below the control it sits in: the Spielplan's team pill. */
+  expand: { ios: "chevron.down", android: "keyboard_arrow_down" },
 } as const satisfies Record<string, IconSymbol>;
 
 /** A role in the vocabulary above, i.e. what `<Icon name>` accepts. */

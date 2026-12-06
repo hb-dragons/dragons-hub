@@ -46,7 +46,8 @@ describe("ICONS", () => {
   // it is drawn. Three shapes name one: `name="add"` (and
   // `name={busy ? "stop" : "send"}`) on an `<Icon>`, `symbolFor("more")` where
   // the chrome is handed a symbol instead, and `icon: "sort"` in an action
-  // table the bar renders from.
+  // table the bar renders from — or `icon="expand"`, the same role handed to a
+  // component as a prop (the filter pill).
   it("keeps no role the app never renders", () => {
     const sources = SOURCE_FILES.filter((file) => rel(file) !== "src/lib/ui/icons.ts").map((file) =>
       readFileSync(file, "utf8"),
@@ -54,7 +55,7 @@ describe("ICONS", () => {
     const unused = entries
       .map(([role]) => role)
       .filter((role) => {
-        const named = new RegExp(String.raw`(name=\{?[^\n]*|symbolFor\(|icon: )"${role}"`);
+        const named = new RegExp(String.raw`(name=\{?[^\n]*|symbolFor\(|icon: |icon=)"${role}"`);
         return !sources.some((source) => named.test(source));
       });
     expect(unused).toEqual([]);

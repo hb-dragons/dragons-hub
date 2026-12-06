@@ -47,6 +47,8 @@ export const APP_ROUTES: Record<string, (...params: string[]) => RouteHref> = {
   "/profile": () => "/profile",
   "/assistant": () => "/assistant",
   "/push-permission": () => "/push-permission",
+  // The Spielplan's team filter, a form sheet over the tab.
+  "/team-filter": () => "/team-filter",
   // The app lock after a relock (#399). Presented by the root layout only.
   "/lock": () => "/lock",
   // Profile's own stack (#398): the coach's contact data (#315) and the
