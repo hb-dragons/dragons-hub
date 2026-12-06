@@ -55,7 +55,14 @@ Assumes `cd apps/native` unless stated otherwise.
   since 2026-10-25, iOS bundle id `de.hbdragons.club` (the personal team
   kept `de.hbdragons.app`), see `PRE-LAUNCH.md` § Account / ownership.
 
-**Builds:** as of 2026-09-09 the newest binaries are iOS build 12 and
+**Builds:** on 2026-12-06 the first `production` build was made: iOS
+1.0.0 (3), commit `6390ad04`, update channel `production`, uploaded with
+`eas submit --profile production` and submitted to App Review the same day
+as version 1.0 (Germany only, manual release). Apple accepted it with
+warning ITMS-90725: from April 2027 uploads must be built with the iOS 27
+SDK (Xcode 27). Android has no `production` build yet; its newest binary
+is `preview-internal` version code 7 (2026-10-27). Before that, as of
+2026-09-09 the newest binaries were iOS build 12 and
 Android version code 5 (both `preview`, SDK 57, commit `334d0b46`);
 version code 4 was the first AAB uploaded by hand to Play Internal
 testing under the club's Play organization (#247), and its app-signing
