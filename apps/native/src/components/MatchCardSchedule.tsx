@@ -3,6 +3,7 @@ import { View, Text, Pressable } from "react-native";
 import type { MatchListItem } from "@dragons/shared";
 import { getNativeTeamColor } from "@dragons/shared";
 import { useTheme } from "../hooks/useTheme";
+import { maxFontSizeMultiplierFor } from "../theme/text-scaling";
 import { i18n } from "../lib/i18n";
 import { kickoffParts } from "../lib/format/kickoff";
 import { matchA11yLabel } from "../lib/ui/match-a11y";
@@ -176,7 +177,15 @@ function MatchCardScheduleImpl({ match, onPress, emphasis = "date" }: MatchCardS
         >
           {model.opponentName}
         </Text>
-        {score ? <Text style={[large, { fontSize: 18 }]}>{score}</Text> : null}
+        {/* The result is what a played game's card is read for, so it outweighs the date. */}
+        {score ? (
+          <Text
+            maxFontSizeMultiplier={maxFontSizeMultiplierFor("score")}
+            style={[large, { fontSize: 26, fontVariant: ["tabular-nums"] }]}
+          >
+            {score}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
