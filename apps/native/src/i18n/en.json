@@ -57,9 +57,13 @@
     "title": "Schedule",
     "upcoming": "Upcoming",
     "results": "Results",
-    "all": "All",
-    "homeOnly": "Home",
-    "away": "Away",
+    "allTeams": "All teams",
+    "teamCount": "%{count} teams",
+    "gameCount": {
+      "one": "1 game",
+      "other": "%{count} games"
+    },
+    "chooseTeams": "Choose teams",
     "noMatches": "No matches found"
   },
   "standings": {

@@ -79,12 +79,3 @@ export function scoreLine(model: Pick<MatchCardModel, "hasScore" | "ownScore" | 
   if (!model.hasScore) return null;
   return `${String(model.ownScore)}:${String(model.opponentScore)}`;
 }
-
-export type LocationFilter = "all" | "home" | "away";
-
-/** The Spielplan's Alle / Heim / Auswärts choice. */
-export function filterByLocation(matches: MatchListItem[], filter: LocationFilter): MatchListItem[] {
-  if (filter === "home") return matches.filter((m) => m.homeIsOwnClub);
-  if (filter === "away") return matches.filter((m) => m.guestIsOwnClub);
-  return matches;
-}

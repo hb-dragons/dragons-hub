@@ -123,6 +123,8 @@ const HAPTIC_CALL_SITES: Record<string, readonly HapticName[]> = {
   // Value changes.
   "src/components/FilterPill.tsx": ["selection"],
   "src/components/ui/Segmented.tsx": ["selection"],
+  // A squad switched on or off in the Spielplan's team filter.
+  "src/app/team-filter.tsx": ["selection"],
 
   // Task outcomes: a claim/unclaim or an admin assignment change either
   // took effect or failed.

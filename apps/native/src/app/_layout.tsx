@@ -137,6 +137,12 @@ function RootNavigator({ presentLock }: { presentLock: boolean }) {
           name="push-permission"
           options={formSheetOptions({ name: "push-permission", detents: [0.5, 1] })}
         />
+        {/* The Spielplan's team filter: short enough for the system to measure,
+            so the list it filters stays visible above it. */}
+        <Stack.Screen
+          name="team-filter"
+          options={formSheetOptions({ name: "team-filter", detents: "fitToContents" })}
+        />
       </Stack>
     </>
   );
