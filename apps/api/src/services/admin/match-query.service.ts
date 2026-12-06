@@ -19,6 +19,7 @@ import { eq, sql, and, or, inArray, gte, lte, asc, desc, isNull, isNotNull, ne }
 import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { computeDiffs } from "./match-diff.service";
+import { officialVenueFromSnapshot } from "../sync/official-venue";
 import type {
   OverrideInfo,
   MatchListItem,
@@ -226,6 +227,28 @@ export async function loadRemoteSnapshot(
   return (latestRemote?.snapshot as unknown as Record<string, unknown>) ?? null;
 }
 
+/**
+ * The venue the federation has on record for a match (`venues.id`), `null` for
+ * "no venue", `undefined` when the snapshot cannot say. See
+ * `officialVenueFromSnapshot` for the three cases.
+ */
+export async function loadOfficialVenueId(
+  client: Database | TransactionClient,
+  snapshot: Record<string, unknown> | null,
+): Promise<number | null | undefined> {
+  const apiId = snapshot && !("venueId" in snapshot) ? snapshot.venueApiId : null;
+  let mapped: number | undefined;
+  if (typeof apiId === "number") {
+    const [venue] = await client
+      .select({ id: venues.id })
+      .from(venues)
+      .where(eq(venues.apiId, apiId))
+      .limit(1);
+    mapped = venue?.id;
+  }
+  return officialVenueFromSnapshot(snapshot, () => mapped);
+}
+
 export function rowToListItem(
   row: MatchRow,
   overriddenFields: string[],
@@ -365,6 +388,23 @@ export async function buildDetailResponse(
   }));
   const remoteSnapshot = await loadRemoteSnapshot(client, matchId, row.currentRemoteVersion);
 
+  // The diff's venue row compares against the federation's venue. The joined
+  // `venueName` is only that while `venueId` is not overridden.
+  let officialVenueName: string | null | undefined;
+  if (overriddenFields.includes("venueId")) {
+    const officialVenueId = await loadOfficialVenueId(client, remoteSnapshot);
+    if (officialVenueId === null) {
+      officialVenueName = null;
+    } else if (officialVenueId !== undefined) {
+      const [venue] = await client
+        .select({ name: venues.name })
+        .from(venues)
+        .where(eq(venues.id, officialVenueId))
+        .limit(1);
+      officialVenueName = venue?.name ?? null;
+    }
+  }
+
   // Load referee assignments for this match
   const refAssignments = await client
     .select({
@@ -448,7 +488,7 @@ export async function buildDetailResponse(
 
   return {
     match: { ...rowToDetail(row, overriddenFields, overrides), refereeSlots },
-    diffs: computeDiffs(row, overriddenFields, remoteSnapshot),
+    diffs: computeDiffs(row, overriddenFields, remoteSnapshot, officialVenueName),
   };
 }
 

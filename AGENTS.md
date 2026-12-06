@@ -351,6 +351,30 @@ the local one, compared per column type (`"19:30"` from the federation equals
 without a snapshot, so the official kickoff stayed stale for good; migration
 0055 cleared the hash on every edited match to repair them.
 
+**The venue is overridable** (2026-12-06). `venueId` is in `OVERRIDABLE_FIELDS`:
+picking a venue in the match editor writes a `matchOverrides` row, the sync
+leaves the column alone, records a federation venue change behind it, fires
+`override.conflict`, and releases the override once the federation names the
+same venue. Before this it was a local-only field the sync also wrote, so a
+picked venue survived exactly until the next unrelated federation change and was
+then put back without a trace. It stays out of `SNAPSHOT_DB_FIELDS` because the
+payload carries the raw `venueApiId` while the column holds the resolved
+`venues.id`; the remote snapshot now stores that resolved `venueId`, and
+`officialVenueFromSnapshot` (`services/sync/official-venue.ts`) reads it, falling
+back to `venueApiId` on older snapshots. When neither can name the official
+venue, releasing the override keeps the stored venue and nulls `remoteDataHash`,
+so the next sync writes the federation's venue instead of skipping the row.
+`venueNameOverride` is the pick's free-text display name and still a local-only
+field, with one coupling: it is cleared whenever the venue it describes stops
+being a local choice — the override is released (by hand or by the sync), or the
+federation moves a match that had only a name override.
+
+`updateMatchLocal` drops the override row when an edit only repeats the official
+value (compared per column type, like the sync's auto-release). The sync cannot
+do that itself: its hash skip runs before any override check, so an override
+equal to the federation's value would otherwise sit there until the federation
+changed something else.
+
 Changing a payload's shape invalidates every stored hash of that entity. No
 migration is needed — the next sync recomputes and rewrites them. That one run
 takes the update path for every row instead of the O(1) skip; for `matches` the

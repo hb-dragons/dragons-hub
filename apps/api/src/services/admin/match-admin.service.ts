@@ -22,7 +22,19 @@ const NOT_NULL_STATUS_FIELDS = new Set<string>(["isForfeited", "isCancelled"]);
 import type { MatchDetailResponse, EventType } from "@dragons/shared";
 import { EVENT_TYPES } from "@dragons/shared";
 import type { MatchUpdateData, TransactionClient } from "./match-query.service";
-import { buildDetailResponse, loadRemoteSnapshot, withHallCoverage } from "./match-query.service";
+import {
+  buildDetailResponse,
+  loadOfficialVenueId,
+  loadRemoteSnapshot,
+  withHallCoverage,
+} from "./match-query.service";
+import { normalizeTime } from "../sync/match-change-classifier";
+
+/** Column value as the audit trail stores it; kickoff times compare as HH:MM. */
+function fieldString(field: string, value: unknown): string | null {
+  if (value == null) return null;
+  return field === "kickoffTime" ? normalizeTime(String(value)) : String(value);
+}
 import { publishDomainEvent } from "../events/event-publisher";
 import { logger } from "../../config/logger";
 
@@ -101,44 +113,96 @@ export async function updateMatchLocal(
     const allFields = [...OVERRIDABLE_FIELDS, ...LOCAL_ONLY_FIELDS] as const;
     const fieldChanges: { field: string; oldValue: string | null; newValue: string | null }[] = [];
     const updateValues: Record<string, string | number | boolean | null> = {};
-    const clearedOverrides = new Set<string>(); // fields explicitly set to null
+    // Fields whose override row goes away: cleared explicitly (null), or set to
+    // the value the federation already has.
+    const clearedOverrides = new Set<string>();
+    const isOverridable = (field: string) =>
+      (OVERRIDABLE_FIELDS as readonly string[]).includes(field);
 
-    // Pre-load remote snapshot for restoring values when clearing overrides
-    let remoteSnapshot: Record<string, unknown> | null = null;
-    const hasClearedOverridable = allFields.some((f) => {
-      if (!(f in data)) return false;
-      const val = data[f as keyof MatchUpdateData];
-      return val === null && (OVERRIDABLE_FIELDS as readonly string[]).includes(f);
-    });
-    if (hasClearedOverridable && locked.currentRemoteVersion > 0) {
-      remoteSnapshot = await loadRemoteSnapshot(tx, id, locked.currentRemoteVersion);
+    const input: Record<string, unknown> = { ...data };
+
+    const existingOverrides = await tx
+      .select({ fieldName: matchOverrides.fieldName })
+      .from(matchOverrides)
+      .where(eq(matchOverrides.matchId, id));
+    const overridden = new Set(existingOverrides.map((o) => o.fieldName));
+
+    // The editor has one venue control: the name, plus the id when the name
+    // was picked from the list. Clearing the name therefore also gives up a
+    // picked venue, or the match would keep a venue the form no longer shows.
+    if (
+      input.venueNameOverride === null &&
+      input.venueId === undefined &&
+      overridden.has("venueId")
+    ) {
+      input.venueId = null;
     }
 
+    // Official values, for restoring on clear and for spotting an edit that
+    // only repeats what the federation already says.
+    let remoteSnapshot: Record<string, unknown> | null = null;
+    const touchesOverridable = OVERRIDABLE_FIELDS.some((f) => input[f] !== undefined);
+    if (touchesOverridable && locked.currentRemoteVersion > 0) {
+      remoteSnapshot = await loadRemoteSnapshot(tx, id, locked.currentRemoteVersion);
+    }
+    const officialVenueId =
+      input.venueId !== undefined
+        ? await loadOfficialVenueId(tx, remoteSnapshot)
+        : undefined;
+    /** `undefined`: no official value on record for this field. */
+    const officialOf = (field: string): unknown => {
+      if (field === "venueId") return officialVenueId;
+      return remoteSnapshot && field in remoteSnapshot
+        ? (remoteSnapshot[field] ?? null)
+        : undefined;
+    };
+
+    // Set when a venue override is given up but the snapshot cannot say what
+    // the official venue is: the stored value stays and the hash is dropped so
+    // the next sync writes the federation's venue instead of skipping the row.
+    let forceResync = false;
+
     for (const field of allFields) {
-      if (!(field in data)) continue;
-      const rawVal = data[field as keyof MatchUpdateData];
+      let rawVal = input[field] as string | number | boolean | null | undefined;
+      // A venue pick that ends takes its display name with it.
+      if (field === "venueNameOverride" && clearedOverrides.has("venueId")) {
+        rawVal = null;
+      }
       if (rawVal === undefined) continue;
 
-      // When clearing an overridable field, restore the remote value
       let newVal = rawVal;
-      const isOverridable = (OVERRIDABLE_FIELDS as readonly string[]).includes(field);
-      if (rawVal === null && isOverridable) {
-        clearedOverrides.add(field);
-        const restored = remoteSnapshot?.[field];
-        // Status flags are NOT NULL in the schema, and there may be no remote
-        // snapshot to restore from (never synced, or a purely local match).
-        // Their cleared value is `false` — writing null violates the constraint.
-        const cleared = NOT_NULL_STATUS_FIELDS.has(field) ? false : null;
-        newVal = (restored ?? cleared) as typeof rawVal;
+      if (isOverridable(field)) {
+        const official = officialOf(field);
+        if (rawVal === null) {
+          // Clearing an overridable field restores the remote value.
+          clearedOverrides.add(field);
+          if (field === "venueId" && official === undefined) {
+            newVal = locked.venueId;
+            forceResync = true;
+          } else {
+            // Status flags are NOT NULL in the schema, and there may be no remote
+            // snapshot to restore from (never synced, or a purely local match).
+            // Their cleared value is `false` — writing null violates the constraint.
+            const cleared = NOT_NULL_STATUS_FIELDS.has(field) ? false : null;
+            newVal = (official ?? cleared) as typeof rawVal;
+          }
+        } else if (
+          official !== undefined &&
+          fieldString(field, rawVal) === fieldString(field, official)
+        ) {
+          // Same as the official value: nothing to override. Without this an
+          // edit back to the federation's value left an override row behind,
+          // which the sync only releases on the next remote change.
+          clearedOverrides.add(field);
+        }
       }
 
-      const oldVal = locked[field as keyof typeof locked];
-      const oldStr = oldVal == null ? null : String(oldVal);
-      const newStr = newVal == null ? null : String(newVal);
+      const oldStr = fieldString(field, locked[field as keyof typeof locked]);
+      const newStr = fieldString(field, newVal);
 
       if (oldStr !== newStr) {
         fieldChanges.push({ field, oldValue: oldStr, newValue: newStr });
-        updateValues[field] = newVal as string | number | boolean | null;
+        updateValues[field] = newVal;
       }
     }
 
@@ -150,6 +214,10 @@ export async function updateMatchLocal(
           eq(matchOverrides.fieldName, field),
         ),
       );
+    }
+
+    if (forceResync) {
+      await tx.update(matches).set({ remoteDataHash: null }).where(eq(matches.id, id));
     }
 
     if (fieldChanges.length === 0) {
@@ -343,6 +411,7 @@ export async function releaseOverride(
 
     // Load latest remote snapshot to get the remote value
     let remoteValue: unknown = null;
+    let officialVenueId: number | null | undefined;
     if (locked.currentRemoteVersion > 0) {
       const [latestRemote] = await tx
         .select({ snapshot: matchRemoteVersions.snapshot })
@@ -356,7 +425,19 @@ export async function releaseOverride(
         .limit(1);
       const snapshot = latestRemote?.snapshot as Record<string, unknown> | undefined;
       remoteValue = snapshot?.[fieldName] ?? null;
+      if (fieldName === "venueId") {
+        officialVenueId = await loadOfficialVenueId(tx, snapshot ?? null);
+      }
     }
+
+    // A venue the snapshot cannot vouch for: keep what is stored and drop the
+    // hash, so the next sync writes the federation's venue instead of skipping.
+    const venueUnknown = fieldName === "venueId" && officialVenueId === undefined;
+    if (fieldName === "venueId") {
+      remoteValue = venueUnknown ? locked.venueId : officialVenueId;
+    }
+    // The display name belongs to the pick and goes with it.
+    const dropsVenueName = fieldName === "venueId" && locked.venueNameOverride != null;
 
     // Restore remote value to the matches column
     const newVersion = locked.currentLocalVersion + 1;
@@ -365,15 +446,30 @@ export async function releaseOverride(
     const remoteStr = remoteValue == null ? null : String(remoteValue);
 
     // Record the change
-    await tx.insert(matchChanges).values({
-      matchId,
-      track: "local",
-      versionNumber: newVersion,
-      fieldName,
-      oldValue: currentStr,
-      newValue: remoteStr,
-      changedBy,
-    });
+    await tx.insert(matchChanges).values([
+      {
+        matchId,
+        track: "local" as const,
+        versionNumber: newVersion,
+        fieldName,
+        oldValue: currentStr,
+        newValue: remoteStr,
+        changedBy,
+      },
+      ...(dropsVenueName
+        ? [
+            {
+              matchId,
+              track: "local" as const,
+              versionNumber: newVersion,
+              fieldName: "venueNameOverride",
+              oldValue: locked.venueNameOverride,
+              newValue: null,
+              changedBy,
+            },
+          ]
+        : []),
+    ]);
 
     // Build snapshot
     const allFields = [...OVERRIDABLE_FIELDS, ...LOCAL_ONLY_FIELDS] as const;
@@ -381,7 +477,9 @@ export async function releaseOverride(
     for (const f of allFields) {
       snapshot[f] = (f === fieldName
         ? remoteValue
-        : locked[f as keyof typeof locked]) as string | number | boolean | null;
+        : f === "venueNameOverride" && dropsVenueName
+          ? null
+          : locked[f as keyof typeof locked]) as string | number | boolean | null;
     }
 
     await tx.insert(matchLocalVersions).values({
@@ -399,6 +497,8 @@ export async function releaseOverride(
       .update(matches)
       .set({
         [fieldName]: remoteValue,
+        ...(dropsVenueName ? { venueNameOverride: null } : {}),
+        ...(venueUnknown ? { remoteDataHash: null } : {}),
         currentLocalVersion: newVersion,
         updatedAt: new Date(),
       })

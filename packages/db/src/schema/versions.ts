@@ -123,6 +123,12 @@ export interface CurrentRemoteSnapshot {
   homeTeamApiId: number;
   guestTeamApiId: number;
   venueApiId: number | null;
+  /**
+   * The resolved internal `venues.id` the federation names. Absent on snapshots
+   * written before `venueId` became overridable; read it through
+   * `officialVenueFromSnapshot` in the API, which falls back to `venueApiId`.
+   */
+  venueId?: number | null;
   isConfirmed: boolean;
   isForfeited: boolean;
   isCancelled: boolean;

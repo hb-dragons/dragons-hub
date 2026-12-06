@@ -427,6 +427,35 @@ export function MatchEditSheet({
     [match, form, router, onSaved, t],
   );
 
+  /**
+   * The venue control holds two things: a venue picked from the list (a
+   * `venueId` override, released like any other) and a free-text name, which
+   * is a plain local field and is cleared by an update. Releasing the pick
+   * clears its name on the server.
+   */
+  const handleReleaseVenue = useCallback(async () => {
+    if (!match) return;
+    if (match.overriddenFields.includes("venueId")) {
+      await handleReleaseOverride("venueId");
+      return;
+    }
+    try {
+      setSaving(true);
+      const result = await api.matches.update(match.id, { venueNameOverride: null });
+      setMatch(result.match);
+      setDiffs(result.diffs);
+      selectedVenueRef.current = null;
+      form.reset(getDefaultValues(result.match));
+      toast.success(t("matchDetail.toast.overrideReleased"));
+      router.refresh();
+      onSaved?.();
+    } catch {
+      toast.error(t("matchDetail.toast.overrideReleaseFailed"));
+    } finally {
+      setSaving(false);
+    }
+  }, [match, form, router, onSaved, t, handleReleaseOverride]);
+
   /** A pick in the sheet's own finder: apply it, then show the form again. */
   const handlePrefill = useCallback(
     (date: string, time: string | null) => {
@@ -446,6 +475,7 @@ export function MatchEditSheet({
   const remoteKickoffTime = match
     ? (getRemoteValue("kickoffTime") ?? match.kickoffTime)
     : null;
+  const venuePicked = match?.overriddenFields.includes("venueId") ?? false;
   // Dirty field ring indicator (#6)
   const dirtyRing = (fieldName: keyof MatchFormValues) =>
     dirtyFields[fieldName] ? "ring-2 ring-primary/20 rounded-md" : "";
@@ -821,7 +851,11 @@ export function MatchEditSheet({
                       controlId={controlId("venueNameOverride")}
                       label={t("matchDetail.overrides.venue")}
                       remoteDisplay={
-                        match.venueName
+                        venuePicked
+                          // A picked venue is the local value; the federation's
+                          // one comes from the diff.
+                          ? (getRemoteValue("venue") ?? undefined)
+                          : match.venueName
                           ? [
                             match.venueName,
                             [match.venueStreet, match.venueCity]
@@ -832,11 +866,9 @@ export function MatchEditSheet({
                             .join(" \u2014 ")
                           : undefined
                       }
-                      isOverridden={match.overriddenFields.includes(
-                        "venueNameOverride",
-                      )}
+                      isOverridden={venuePicked || match.venueNameOverride != null}
                       isDirty={!!dirtyFields.venueNameOverride}
-                      onRelease={() => { void handleReleaseOverride("venueNameOverride"); }}
+                      onRelease={() => { void handleReleaseVenue(); }}
                       onReset={() => form.resetField("venueNameOverride")}
                       canEdit={canEdit}
                     >

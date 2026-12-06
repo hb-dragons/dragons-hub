@@ -850,8 +850,8 @@ describe("getMatchDetail", () => {
       {
         field: "kickoffTime",
         label: "Time",
-        remoteValue: "19:30:00",
-        localValue: "19:30:00",
+        remoteValue: "19:30",
+        localValue: "19:30",
         status: "synced",
       },
     ]);

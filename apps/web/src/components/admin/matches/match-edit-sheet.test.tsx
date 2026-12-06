@@ -463,6 +463,63 @@ function wrapInBerlin(ui: React.ReactNode) {
   );
 }
 
+describe("MatchEditSheet venue release", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    mocks.listTeams.mockResolvedValue([]);
+    mocks.searchVenues.mockResolvedValue({ venues: [] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  async function release() {
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Release/, hidden: true }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  }
+
+  it("releases a picked venue as a venueId override and names the federation's venue", async () => {
+    const match = {
+      ...makeMatch(),
+      venueName: "Sporthalle Sued",
+      venueNameOverride: "Sporthalle Sued",
+      overriddenFields: ["venueId"],
+    };
+    const diffs = [
+      { field: "venue", label: "Venue", remoteValue: "Sporthalle Nord", localValue: "Sporthalle Sued", status: "diverged" },
+    ];
+    mocks.getMatch.mockResolvedValue({ match, diffs });
+    mocks.releaseOverride.mockResolvedValue({ match: makeMatch(), diffs: [] });
+    await renderSheet();
+
+    // The hint shows the official venue, not the picked one echoed back.
+    expect(screen.getByText(/Official: Sporthalle Nord/)).toBeInTheDocument();
+
+    await release();
+
+    expect(mocks.releaseOverride).toHaveBeenCalledWith(7, "venueId");
+    expect(mocks.updateMatch).not.toHaveBeenCalled();
+  });
+
+  it("clears a free-text venue name with an update, since it has no override row", async () => {
+    const match = { ...makeMatch(), venueNameOverride: "Halle, Eingang Nord" };
+    mocks.getMatch.mockResolvedValue({ match, diffs: [] });
+    mocks.updateMatch.mockResolvedValue({ match: makeMatch(), diffs: [] });
+    await renderSheet();
+
+    await release();
+
+    expect(mocks.updateMatch).toHaveBeenCalledWith(7, { venueNameOverride: null });
+    expect(mocks.releaseOverride).not.toHaveBeenCalled();
+  });
+});
+
 describe("MatchEditSheet official kickoff date hint", () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -194,20 +194,37 @@ describe("computeDiffs", () => {
       expect(venueDiff).toBeUndefined();
     });
 
-    it("shows venue diff when venueNameOverride is in overriddenFields", () => {
-      const row = makeDiffInput({
-        venueNameOverride: null,
-        venueName: "Original Venue",
-      });
-      const result = computeDiffs(row, ["venueNameOverride"]);
+    it("compares a picked venue against the federation's venue, not against itself", () => {
+      const row = makeDiffInput({ venueNameOverride: "Halle B", venueName: "Halle B" });
+      const result = computeDiffs(row, ["venueId"], null, "Halle A");
 
       expect(result).toContainEqual({
         field: "venue",
         label: "Venue",
-        remoteValue: "Original Venue",
-        localValue: null,
+        remoteValue: "Halle A",
+        localValue: "Halle B",
         status: "diverged",
       });
+    });
+
+    it("falls back to the joined name for a picked venue that carries no name override", () => {
+      const row = makeDiffInput({ venueNameOverride: null, venueName: "Halle B" });
+      const result = computeDiffs(row, ["venueId"], null, null);
+
+      expect(result).toContainEqual({
+        field: "venue",
+        label: "Venue",
+        remoteValue: null,
+        localValue: "Halle B",
+        status: "diverged",
+      });
+    });
+
+    it("does not present the local pick as the remote value when the official venue is unknown", () => {
+      const row = makeDiffInput({ venueNameOverride: "Halle B", venueName: "Halle B" });
+      const [diff] = computeDiffs(row, ["venueId"]);
+
+      expect(diff).toMatchObject({ remoteValue: null, localValue: "Halle B", status: "diverged" });
     });
 
     it("shows synced status when venue names match", () => {
@@ -376,6 +393,39 @@ describe("computeDiffs", () => {
     });
   });
 
+  describe("time format", () => {
+    it("treats the column's HH:MM:SS and the snapshot's HH:MM as the same kickoff", () => {
+      const row = makeDiffInput({ kickoffTime: "18:00:00" });
+      const result = computeDiffs(row, ["kickoffTime"], { kickoffTime: "18:00" });
+
+      expect(result).toEqual([
+        { field: "kickoffTime", label: "Time", remoteValue: "18:00", localValue: "18:00", status: "synced" },
+      ]);
+    });
+  });
+
+  describe("score diffs", () => {
+    it("adds a row per overridden score the snapshot carries", () => {
+      const row = makeDiffInput({ homeScore: 81, guestQ1: 18 });
+      const result = computeDiffs(row, ["homeScore", "guestQ1"], { homeScore: 80, guestQ1: 18 });
+
+      expect(result).toEqual([
+        { field: "homeScore", label: "Home score", remoteValue: "80", localValue: "81", status: "diverged" },
+        { field: "guestQ1", label: "Guest Q1", remoteValue: "18", localValue: "18", status: "synced" },
+      ]);
+    });
+
+    it("skips an overridden score the snapshot has no value on record for", () => {
+      const row = makeDiffInput({ homeScore: 81 });
+
+      expect(computeDiffs(row, ["homeScore"], { kickoffTime: "18:00" })).toEqual([]);
+      expect(computeDiffs(row, ["homeScore"], null)).toEqual([]);
+      expect(computeDiffs(row, ["homeScore"], { homeScore: null })).toEqual([
+        { field: "homeScore", label: "Home score", remoteValue: null, localValue: "81", status: "diverged" },
+      ]);
+    });
+  });
+
   describe("exported constants", () => {
     it("OVERRIDABLE_FIELDS contains expected fields", () => {
       expect(OVERRIDABLE_FIELDS).toContain("kickoffDate");
@@ -384,7 +434,8 @@ describe("computeDiffs", () => {
       expect(OVERRIDABLE_FIELDS).toContain("guestScore");
       expect(OVERRIDABLE_FIELDS).toContain("isForfeited");
       expect(OVERRIDABLE_FIELDS).toContain("isCancelled");
-      expect(OVERRIDABLE_FIELDS).toHaveLength(28);
+      expect(OVERRIDABLE_FIELDS).toContain("venueId");
+      expect(OVERRIDABLE_FIELDS).toHaveLength(29);
     });
 
     // Structural guard: a field the update contract accepts but that neither
@@ -408,14 +459,14 @@ describe("computeDiffs", () => {
     });
 
     it("LOCAL_ONLY_FIELDS contains expected fields", () => {
-      expect(LOCAL_ONLY_FIELDS).toContain("venueId");
+      expect(LOCAL_ONLY_FIELDS).not.toContain("venueId");
       expect(LOCAL_ONLY_FIELDS).toContain("venueNameOverride");
       expect(LOCAL_ONLY_FIELDS).toContain("anschreiber");
       expect(LOCAL_ONLY_FIELDS).toContain("zeitnehmer");
       expect(LOCAL_ONLY_FIELDS).toContain("shotclock");
       expect(LOCAL_ONLY_FIELDS).toContain("internalNotes");
       expect(LOCAL_ONLY_FIELDS).toContain("publicComment");
-      expect(LOCAL_ONLY_FIELDS).toHaveLength(7);
+      expect(LOCAL_ONLY_FIELDS).toHaveLength(6);
     });
   });
 });
