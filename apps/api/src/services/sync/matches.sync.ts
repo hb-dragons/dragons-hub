@@ -26,6 +26,7 @@ import {
   classifyMatchChanges,
   type FieldChange,
 } from "./match-change-classifier";
+import { officialVenueFromSnapshot } from "./official-venue";
 
 const log = logger.child({ service: "matches-sync" });
 
@@ -143,7 +144,10 @@ function toRemoteSnapshot(
  *   `lastRemoteSync`, `createdAt`, `updatedAt` — sync bookkeeping, not remote data
  *   (hashing `remoteDataHash` would be self-referential).
  * - `venueNameOverride`, `anschreiber`, `zeitnehmer`, `shotclock`,
- *   `internalNotes`, `publicComment` — local-only columns the sync never touches.
+ *   `internalNotes`, `publicComment` — local-only columns with no remote
+ *   counterpart. The sync leaves them alone, with one exception:
+ *   `venueNameOverride` is cleared whenever the venue it describes stops being
+ *   the displayed one (see `clearsVenueName` in the update path).
  *
  * `venueId` is the *resolved internal* id (what actually lands in the column),
  * not the raw `venueApiId`. Two reasons: the raw id is unrecoverable from the
@@ -272,9 +276,14 @@ async function officialChangesToOverriddenFields(
   locked: typeof matches.$inferSelect,
   overriddenSet: ReadonlySet<string>,
   remoteSnapshot: RemoteSnapshot,
-): Promise<FieldChange[]> {
+  /** The venue this run fetched; `undefined` when it could not tell. */
+  remoteVenueId: number | null | undefined,
+  venueIdLookup: ReadonlyMap<number, number>,
+): Promise<{ changes: FieldChange[]; officialVenueId: number | null | undefined }> {
+  const none = { changes: [], officialVenueId: undefined };
   const fields = SNAPSHOT_DB_FIELDS.filter((f) => overriddenSet.has(f));
-  if (fields.length === 0 || locked.currentRemoteVersion === 0) return [];
+  const venueOverridden = overriddenSet.has("venueId");
+  if ((fields.length === 0 && !venueOverridden) || locked.currentRemoteVersion === 0) return none;
   const [current] = await tx
     .select({ snapshot: matchRemoteVersions.snapshot })
     .from(matchRemoteVersions)
@@ -284,12 +293,32 @@ async function officialChangesToOverriddenFields(
         eq(matchRemoteVersions.versionNumber, locked.currentRemoteVersion),
       ),
     );
-  if (!current) return [];
+  if (!current) return none;
   const official = current.snapshot as unknown as Record<string, FieldValueShape>;
   // A field a legacy snapshot does not carry has no official value on record.
   const known = fields.filter((f) => f in official);
   const next = Object.fromEntries(known.map((f) => [f, remoteSnapshot[f]]));
-  return computeEffectiveChangesFn(official, next, known);
+  const changes = computeEffectiveChangesFn(official, next, known);
+
+  // `venueId` is overridable but lives outside SNAPSHOT_DB_FIELDS (the snapshot
+  // stores the resolved id, the remote payload the raw one), so it is compared
+  // on its own, under the same "no value on record, no change" rule.
+  const officialVenueId = venueOverridden
+    ? officialVenueFromSnapshot(official, (apiId) => venueIdLookup.get(apiId))
+    : undefined;
+  if (
+    venueOverridden &&
+    remoteVenueId !== undefined &&
+    officialVenueId !== undefined &&
+    officialVenueId !== remoteVenueId
+  ) {
+    changes.push({
+      fieldName: "venueId",
+      oldValue: officialVenueId === null ? null : String(officialVenueId),
+      newValue: remoteVenueId === null ? null : String(remoteVenueId),
+    });
+  }
+  return { changes, officialVenueId };
 }
 
 /** Same value for the column, e.g. "19:30" from the federation vs "19:30:00" stored. */
@@ -553,9 +582,19 @@ export async function syncMatchesFromData(
             // `venueId` repeats the `resolvedVenueId` rule against the locked
             // re-read, the same way PRESERVED_DETAIL_FIELDS below prefer `locked`.
             updateSet.leagueId = remoteSnapshot.leagueId;
-            updateSet.venueId = details
+
+            // `venueId` is overridable: a venue picked in the admin editor is
+            // not overwritten. `remoteVenueId` is what the federation names on
+            // this run, `undefined` when an overridden venue meets a failed
+            // detail fetch — the stored value is then the override, not the
+            // official venue, so there is nothing to fall back to.
+            const venueOverridden = overriddenSet.has("venueId");
+            const remoteVenueId: number | null | undefined = details
               ? internalVenueId
-              : (internalVenueId ?? locked.venueId);
+              : (internalVenueId ?? (venueOverridden ? undefined : locked.venueId));
+            if (!venueOverridden) {
+              updateSet.venueId = remoteVenueId;
+            }
 
             // The team ids are unconditional: they sit outside the override
             // machinery on purpose (see TEAM_ID_FIELDS), and the FK guard above
@@ -595,7 +634,10 @@ export async function syncMatchesFromData(
             }
 
             // Venue change (venueId not in SNAPSHOT_DB_FIELDS, checked separately)
-            if (String(locked.venueId ?? "") !== String(updateSet.venueId ?? "")) {
+            const venueMoved =
+              !venueOverridden &&
+              String(locked.venueId ?? "") !== String(updateSet.venueId ?? "");
+            if (venueMoved) {
               effective.push({
                 fieldName: "venueId",
                 oldValue: locked.venueId != null ? String(locked.venueId) : null,
@@ -603,17 +645,50 @@ export async function syncMatchesFromData(
               });
             }
 
-            const officialChanges = await officialChangesToOverriddenFields(
-              tx,
-              locked,
-              overriddenSet,
-              remoteSnapshot,
-            );
+            const { changes: officialChanges, officialVenueId } =
+              await officialChangesToOverriddenFields(
+                tx,
+                locked,
+                overriddenSet,
+                remoteSnapshot,
+                remoteVenueId,
+                venueIdLookup,
+              );
+
+            // The federation adopted the venue the club had picked: the override
+            // has done its job and is released in the loop below.
+            const venueAdopted =
+              venueOverridden &&
+              remoteVenueId !== undefined &&
+              remoteVenueId === locked.venueId;
+
+            // `venueNameOverride` is free text describing the displayed venue.
+            // Once the federation moves the match, or adopts the picked venue,
+            // it describes a venue that is no longer (or no longer only) a local
+            // choice, and keeping it would show a stale name over the right id.
+            const clearsVenueName =
+              (venueMoved || venueAdopted) && locked.venueNameOverride != null;
+            if (clearsVenueName) {
+              updateSet.venueNameOverride = null;
+            }
+
             // What the federation changed: the persisted diff plus the official
             // values behind overrides. Events stay on `effective` alone — an
             // overridden field's displayed value did not move, and the conflict
             // is reported as override.conflict below.
             const remoteChanges = [...effective, ...officialChanges];
+
+            // The venue the new snapshot puts on record. For an overridden
+            // venue that is the fetched one, else the one already on record;
+            // when neither is known the key is left out, which
+            // `officialVenueFromSnapshot` reads as "cannot say".
+            const snapshotVenueId = venueOverridden
+              ? (remoteVenueId !== undefined ? remoteVenueId : officialVenueId)
+              : remoteVenueId;
+            const versionSnapshot = {
+              ...hashSnapshot,
+              ...(snapshotVenueId !== undefined ? { venueId: snapshotVenueId } : {}),
+            };
 
             // Only snapshot a new remote version, bump currentRemoteVersion, and
             // write audit rows when the federation actually changed something. A detail-fetch
@@ -632,12 +707,22 @@ export async function syncMatchesFromData(
                 matchId: locked.id,
                 versionNumber: newVersionNumber,
                 syncRunId,
-                snapshot: hashSnapshot as unknown as CurrentRemoteSnapshot,
+                snapshot: versionSnapshot as unknown as CurrentRemoteSnapshot,
                 dataHash: newHash,
               });
 
+              const auditChanges = clearsVenueName
+                ? [
+                    ...remoteChanges,
+                    {
+                      fieldName: "venueNameOverride",
+                      oldValue: locked.venueNameOverride,
+                      newValue: null,
+                    },
+                  ]
+                : remoteChanges;
               await tx.insert(matchChanges).values(
-                remoteChanges.map((change) => ({
+                auditChanges.map((change) => ({
                   matchId: locked.id,
                   track: "remote" as const,
                   versionNumber: newVersionNumber,
@@ -650,13 +735,24 @@ export async function syncMatchesFromData(
 
             // Auto-release or conflict: check each overridden field
             for (const fieldName of overriddenSet) {
+              const isVenue = fieldName === "venueId";
+              // Nothing to compare against: an overridden venue on a run whose
+              // detail fetch failed, or a field the federation payload does not
+              // carry at all (the "achtel" periods). Without this the latter
+              // raised a conflict against an empty remote value on every change.
+              if (isVenue ? remoteVenueId === undefined : !(fieldName in remoteSnapshot)) {
+                continue;
+              }
               const remoteVal = String(
-                remoteSnapshot[fieldName as keyof RemoteSnapshot] ?? "",
+                (isVenue ? remoteVenueId : remoteSnapshot[fieldName as keyof RemoteSnapshot]) ?? "",
               );
               const lockedVal = String(
                 locked[fieldName as keyof typeof locked] ?? "",
               );
-              if (sameFieldValue(locked, fieldName, remoteSnapshot[fieldName as keyof RemoteSnapshot])) {
+              const adopted = isVenue
+                ? venueAdopted
+                : sameFieldValue(locked, fieldName, remoteSnapshot[fieldName as keyof RemoteSnapshot]);
+              if (adopted) {
                 // Remote now matches local override — auto-release
                 await tx
                   .delete(matchOverrides)
@@ -866,7 +962,7 @@ export async function syncMatchesFromData(
                 matchId: newMatch.id,
                 versionNumber: 1,
                 syncRunId,
-                snapshot: remoteSnapshot as unknown as CurrentRemoteSnapshot,
+                snapshot: { ...remoteSnapshot, venueId: internalVenueId } as unknown as CurrentRemoteSnapshot,
                 dataHash: newHash,
               });
 

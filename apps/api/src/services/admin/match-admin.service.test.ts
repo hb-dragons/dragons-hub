@@ -577,7 +577,7 @@ describe("computeDiffs", () => {
     const timeDiff = diffs.find((d) => d.field === "kickoffTime");
     expect(timeDiff).toBeDefined();
     expect(timeDiff!.remoteValue).toBe("18:00");
-    expect(timeDiff!.localValue).toBe("19:00:00");
+    expect(timeDiff!.localValue).toBe("19:00");
     expect(timeDiff!.status).toBe("diverged");
   });
 
@@ -1138,5 +1138,199 @@ describe("releaseOverride", () => {
     await releaseOverride(matchId, "kickoffDate", "admin@test.com");
 
     expect(await getLocalVersion(matchId)).toBe(4);
+  });
+});
+
+describe("venue as an overridable field", () => {
+  async function overrideFields(matchId: number) {
+    const r = await ctx.client.query<{ field_name: string }>(
+      "SELECT field_name FROM match_overrides WHERE match_id = $1 ORDER BY field_name",
+      [matchId],
+    );
+    return r.rows.map((o) => o.field_name);
+  }
+
+  async function matchColumns(matchId: number) {
+    const r = await ctx.client.query<{
+      venue_id: number | null;
+      venue_name_override: string | null;
+      remote_data_hash: string | null;
+    }>("SELECT venue_id, venue_name_override, remote_data_hash FROM matches WHERE id = $1", [matchId]);
+    return r.rows[0]!;
+  }
+
+  /** Match at the federation's venue A, with venue B available to pick. */
+  async function seedTwoVenues(snapshot: Record<string, unknown> | null = null) {
+    const { venueId: venueA } = await seedBasicData();
+    const venueB = await insertVenue({ api_id: 600, name: "Halle B" });
+    const matchId = await insertMatch({
+      venue_id: venueA,
+      current_remote_version: 1,
+      remote_data_hash: "hash",
+    });
+    await insertRemoteVersion(matchId, 1, snapshot ?? { kickoffTime: "18:00", venueId: venueA });
+    return { matchId, venueA, venueB };
+  }
+
+  it("records a picked venue as an override and diffs it against the federation's venue", async () => {
+    const { matchId, venueB } = await seedTwoVenues();
+
+    const result = await updateMatchLocal(
+      matchId,
+      { venueNameOverride: "Halle B", venueId: venueB },
+      "admin@test.com",
+    );
+
+    expect(await overrideFields(matchId)).toEqual(["venueId"]);
+    expect(result!.match.venueId).toBe(venueB);
+    expect(result!.diffs).toContainEqual({
+      field: "venue",
+      label: "Venue",
+      remoteValue: "Test Venue",
+      localValue: "Halle B",
+      status: "diverged",
+    });
+  });
+
+  it("resolves the official venue of an older snapshot through its venueApiId", async () => {
+    const { matchId, venueB } = await seedTwoVenues({ kickoffTime: "18:00", venueApiId: 500 });
+
+    const result = await updateMatchLocal(
+      matchId,
+      { venueNameOverride: "Halle B", venueId: venueB },
+      "admin@test.com",
+    );
+
+    expect(result!.diffs.find((d) => d.field === "venue")).toMatchObject({
+      remoteValue: "Test Venue",
+      localValue: "Halle B",
+    });
+  });
+
+  it("picking the federation's own venue leaves no override and no name override", async () => {
+    const { matchId, venueA, venueB } = await seedTwoVenues();
+    await updateMatchLocal(matchId, { venueNameOverride: "Halle B", venueId: venueB }, "admin@test.com");
+
+    const result = await updateMatchLocal(
+      matchId,
+      { venueNameOverride: "Test Venue", venueId: venueA },
+      "admin@test.com",
+    );
+
+    expect(await overrideFields(matchId)).toEqual([]);
+    expect(await matchColumns(matchId)).toMatchObject({ venue_id: venueA, venue_name_override: null });
+    expect(result!.diffs).toEqual([]);
+  });
+
+  it("clearing the venue name gives up the picked venue with it", async () => {
+    const { matchId, venueA, venueB } = await seedTwoVenues();
+    await updateMatchLocal(matchId, { venueNameOverride: "Halle B", venueId: venueB }, "admin@test.com");
+
+    await updateMatchLocal(matchId, { venueNameOverride: null }, "admin@test.com");
+
+    expect(await overrideFields(matchId)).toEqual([]);
+    expect(await matchColumns(matchId)).toMatchObject({ venue_id: venueA, venue_name_override: null });
+  });
+
+  it("clearing venueId restores the official venue instead of leaving the match without one", async () => {
+    const { matchId, venueA, venueB } = await seedTwoVenues();
+    await updateMatchLocal(matchId, { venueNameOverride: "Halle B", venueId: venueB }, "admin@test.com");
+
+    await updateMatchLocal(matchId, { venueId: null }, "admin@test.com");
+
+    expect(await matchColumns(matchId)).toMatchObject({ venue_id: venueA, venue_name_override: null });
+  });
+
+  it("a free-text venue name alone stays a local field without an override row", async () => {
+    const { matchId, venueA } = await seedTwoVenues();
+
+    await updateMatchLocal(matchId, { venueNameOverride: "Halle A, Eingang Nord" }, "admin@test.com");
+
+    expect(await overrideFields(matchId)).toEqual([]);
+    expect(await matchColumns(matchId)).toMatchObject({
+      venue_id: venueA,
+      venue_name_override: "Halle A, Eingang Nord",
+    });
+  });
+
+  it("keeps the stored venue and drops the hash when the snapshot cannot name the official one", async () => {
+    // An older snapshot written on a run whose detail fetch failed: no venueId, null venueApiId.
+    const { matchId, venueB } = await seedTwoVenues({ kickoffTime: "18:00", venueApiId: null });
+    await updateMatchLocal(matchId, { venueNameOverride: "Halle B", venueId: venueB }, "admin@test.com");
+    expect((await matchColumns(matchId)).remote_data_hash).toBe("hash");
+
+    await updateMatchLocal(matchId, { venueId: null }, "admin@test.com");
+
+    expect(await overrideFields(matchId)).toEqual([]);
+    expect(await matchColumns(matchId)).toMatchObject({
+      venue_id: venueB,
+      venue_name_override: null,
+      remote_data_hash: null,
+    });
+  });
+
+  it("releaseOverride restores the official venue and clears the name override", async () => {
+    const { matchId, venueA, venueB } = await seedTwoVenues();
+    await updateMatchLocal(matchId, { venueNameOverride: "Halle B", venueId: venueB }, "admin@test.com");
+
+    const result = await releaseOverride(matchId, "venueId", "admin@test.com");
+
+    expect(result!.match.venueId).toBe(venueA);
+    expect(result!.match.venueNameOverride).toBeNull();
+    expect(result!.diffs).toEqual([]);
+    expect(await overrideFields(matchId)).toEqual([]);
+    const changes = await ctx.client.query<{ field_name: string; old_value: string | null; new_value: string | null }>(
+      "SELECT field_name, old_value, new_value FROM match_changes WHERE match_id = $1 AND version_number = 2 ORDER BY field_name",
+      [matchId],
+    );
+    expect(changes.rows).toEqual([
+      { field_name: "venueId", old_value: String(venueB), new_value: String(venueA) },
+      { field_name: "venueNameOverride", old_value: "Halle B", new_value: null },
+    ]);
+  });
+
+  it("releaseOverride keeps the venue and drops the hash when the official one is unknown", async () => {
+    const { matchId, venueB } = await seedTwoVenues({ kickoffTime: "18:00", venueApiId: null });
+    await updateMatchLocal(matchId, { venueNameOverride: "Halle B", venueId: venueB }, "admin@test.com");
+
+    await releaseOverride(matchId, "venueId", "admin@test.com");
+
+    expect(await matchColumns(matchId)).toMatchObject({
+      venue_id: venueB,
+      venue_name_override: null,
+      remote_data_hash: null,
+    });
+  });
+});
+
+describe("edits that only repeat the official value", () => {
+  async function overrideCount(matchId: number) {
+    const r = await ctx.client.query("SELECT 1 FROM match_overrides WHERE match_id = $1", [matchId]);
+    return r.rows.length;
+  }
+
+  it("does not treat HH:MM against the stored HH:MM:SS as a change", async () => {
+    await seedBasicData();
+    const matchId = await insertMatch({ kickoff_time: "18:00:00", current_remote_version: 1 });
+    await insertRemoteVersion(matchId, 1, { kickoffTime: "18:00" });
+
+    await updateMatchLocal(matchId, { kickoffTime: "18:00" }, "admin@test.com");
+
+    expect(await overrideCount(matchId)).toBe(0);
+    expect(await getLocalVersion(matchId)).toBe(0);
+  });
+
+  it("drops the override when the time is set back to the federation's", async () => {
+    await seedBasicData();
+    const matchId = await insertMatch({ kickoff_time: "18:00:00", current_remote_version: 1 });
+    await insertRemoteVersion(matchId, 1, { kickoffTime: "18:00" });
+    await updateMatchLocal(matchId, { kickoffTime: "19:30" }, "admin@test.com");
+    expect(await overrideCount(matchId)).toBe(1);
+
+    const result = await updateMatchLocal(matchId, { kickoffTime: "18:00" }, "admin@test.com");
+
+    expect(await overrideCount(matchId)).toBe(0);
+    expect(result!.match.overriddenFields).toEqual([]);
+    expect(result!.diffs).toEqual([]);
   });
 });

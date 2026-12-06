@@ -26,6 +26,7 @@ vi.mock("../events/event-publisher", () => ({
 }));
 
 import { syncMatchesFromData } from "./matches.sync";
+import { publishDomainEvent } from "../events/event-publisher";
 import { matches, matchRemoteVersions, matchChanges, matchOverrides } from "@dragons/db/schema";
 import { setupTestDb, resetTestDb, closeTestDb, type TestDbContext } from "../../test/setup-test-db";
 
@@ -336,3 +337,176 @@ describe("syncMatchesFromData — remote changes to an overridden field", () => 
     expect((await versions()).length).toBe(2);
   });
 });
+
+describe("syncMatchesFromData — venue as an overridable field", () => {
+  let venueA: number;
+  let venueB: number;
+  let venueC: number;
+  let lookup: Map<number, number>;
+
+  beforeEach(async () => {
+    const r = await ctx.client.query<{ id: number; api_id: number }>(
+      `INSERT INTO venues (api_id, name) VALUES (50, 'Halle A'), (60, 'Halle B'), (70, 'Halle C')
+       RETURNING id, api_id`,
+    );
+    lookup = new Map(r.rows.map((v) => [v.api_id, v.id]));
+    venueA = lookup.get(50)!;
+    venueB = lookup.get(60)!;
+    venueC = lookup.get(70)!;
+  });
+
+  /** A venue picked in the admin editor, as `updateMatchLocal` leaves it. */
+  async function pickVenue(venueId: number, name: string) {
+    const row = await matchRow();
+    await ctx.client.query(
+      `UPDATE matches SET venue_id = $1, venue_name_override = $2 WHERE id = $3`,
+      [venueId, name, row.id],
+    );
+    await ctx.client.query(
+      `INSERT INTO match_overrides (match_id, field_name) VALUES ($1, 'venueId')`,
+      [row.id],
+    );
+  }
+
+  async function overrideFields() {
+    return (await ctx.db.select().from(matchOverrides)).map((o) => o.fieldName);
+  }
+
+  async function latestSnapshot() {
+    const row = await matchRow();
+    const [v] = await ctx.db
+      .select()
+      .from(matchRemoteVersions)
+      .where(eq(matchRemoteVersions.versionNumber, row.currentRemoteVersion));
+    return v!.snapshot as { venueId?: number | null };
+  }
+
+  const eventTypes = () =>
+    vi.mocked(publishDomainEvent).mock.calls.map(([event]) => event.type);
+
+  it("puts the resolved venue on record in the snapshot", async () => {
+    await syncMatchesFromData([leagueData({})], lookup, 1);
+
+    expect((await latestSnapshot()).venueId).toBe(venueA);
+  });
+
+  it("keeps a picked venue through an unrelated federation change", async () => {
+    await syncMatchesFromData([leagueData({})], lookup, 1);
+    await pickVenue(venueB, "Halle B");
+    vi.clearAllMocks();
+
+    // A referee slot opens — nothing to do with the venue.
+    await syncMatchesFromData([leagueData({ details: gameDetails({}, { sr1: true }) })], lookup, 2);
+
+    const row = await matchRow();
+    expect(row.venueId).toBe(venueB);
+    expect(row.venueNameOverride).toBe("Halle B");
+    expect(row.sr1Open).toBe(true);
+    expect(await overrideFields()).toEqual(["venueId"]);
+    expect((await latestSnapshot()).venueId).toBe(venueA);
+    expect(eventTypes()).not.toContain("match.venue.changed");
+  });
+
+  it("records a new official venue behind the pick and reports the conflict", async () => {
+    await syncMatchesFromData([leagueData({})], lookup, 1);
+    await pickVenue(venueB, "Halle B");
+    vi.clearAllMocks();
+
+    await syncMatchesFromData([leagueData({ details: gameDetails({ spielfeldId: 70 }) })], lookup, 2);
+
+    const row = await matchRow();
+    expect(row.venueId).toBe(venueB);
+    expect(row.currentRemoteVersion).toBe(2);
+    expect((await latestSnapshot()).venueId).toBe(venueC);
+    expect((await changeRows()).map((c) => [c.track, c.fieldName, c.oldValue, c.newValue])).toEqual([
+      ["remote", "venueId", String(venueA), String(venueC)],
+    ]);
+    expect(eventTypes()).toEqual(["override.conflict"]);
+  });
+
+  it("releases the pick and its name once the federation adopts the venue", async () => {
+    await syncMatchesFromData([leagueData({})], lookup, 1);
+    await pickVenue(venueB, "Halle B");
+
+    await syncMatchesFromData([leagueData({ details: gameDetails({ spielfeldId: 60 }) })], lookup, 2);
+
+    const row = await matchRow();
+    expect(row.venueId).toBe(venueB);
+    expect(row.venueNameOverride).toBeNull();
+    expect(await overrideFields()).toEqual([]);
+    expect((await latestSnapshot()).venueId).toBe(venueB);
+  });
+
+  it("resolves an older snapshot's official venue through venueApiId", async () => {
+    await syncMatchesFromData([leagueData({})], lookup, 1);
+    // Strip the key, as on a snapshot written before venueId was recorded.
+    await ctx.client.query(`UPDATE match_remote_versions SET snapshot = snapshot - 'venueId'`);
+    await pickVenue(venueB, "Halle B");
+
+    await syncMatchesFromData([leagueData({ details: gameDetails({ spielfeldId: 70 }) })], lookup, 2);
+
+    expect((await changeRows()).map((c) => [c.fieldName, c.oldValue, c.newValue])).toEqual([
+      ["venueId", String(venueA), String(venueC)],
+    ]);
+  });
+
+  it("leaves a picked venue alone when the detail fetch fails", async () => {
+    await syncMatchesFromData([leagueData({})], lookup, 1);
+    await pickVenue(venueB, "Halle B");
+    vi.clearAllMocks();
+
+    await syncMatchesFromData(
+      [leagueData({ details: null, match: basicMatch({ kickoffTime: "19:00" }) })],
+      lookup,
+      2,
+    );
+
+    const row = await matchRow();
+    expect(row.venueId).toBe(venueB);
+    expect(await overrideFields()).toEqual(["venueId"]);
+    // The venue could not be fetched, so the one on record carries over.
+    expect((await latestSnapshot()).venueId).toBe(venueA);
+    expect(eventTypes()).toEqual(["match.schedule.changed"]);
+  });
+
+  it("clears a stale free-text venue name when the federation moves the match", async () => {
+    await syncMatchesFromData([leagueData({})], lookup, 1);
+    await ctx.client.query(`UPDATE matches SET venue_name_override = 'Halle A, Nebenhalle'`);
+
+    await syncMatchesFromData([leagueData({ details: gameDetails({ spielfeldId: 60 }) })], lookup, 2);
+
+    const row = await matchRow();
+    expect(row.venueId).toBe(venueB);
+    expect(row.venueNameOverride).toBeNull();
+    expect((await changeRows()).map((c) => [c.fieldName, c.oldValue, c.newValue])).toEqual([
+      ["venueId", String(venueA), String(venueB)],
+      ["venueNameOverride", "Halle A, Nebenhalle", null],
+    ]);
+  });
+
+  it("keeps a free-text venue name when the venue itself does not move", async () => {
+    await syncMatchesFromData([leagueData({})], lookup, 1);
+    await ctx.client.query(`UPDATE matches SET venue_name_override = 'Halle A, Nebenhalle'`);
+
+    await syncMatchesFromData([leagueData({ details: gameDetails({}, { sr1: true }) })], lookup, 2);
+
+    expect((await matchRow()).venueNameOverride).toBe("Halle A, Nebenhalle");
+  });
+
+  it("raises no conflict for an overridden field the federation payload does not carry", async () => {
+    await syncMatchesFromData([leagueData({})], lookup, 1);
+    const row = await matchRow();
+    await ctx.client.query(`UPDATE matches SET home_q5 = 12 WHERE id = $1`, [row.id]);
+    await ctx.client.query(
+      `INSERT INTO match_overrides (match_id, field_name) VALUES ($1, 'homeQ5')`,
+      [row.id],
+    );
+    vi.clearAllMocks();
+
+    await syncMatchesFromData([leagueData({ details: gameDetails({}, { sr1: true }) })], lookup, 2);
+
+    expect(eventTypes()).not.toContain("override.conflict");
+    expect(await overrideFields()).toEqual(["homeQ5"]);
+  });
+});
+

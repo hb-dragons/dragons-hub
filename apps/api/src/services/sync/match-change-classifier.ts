@@ -12,7 +12,8 @@ function stringify(v: FieldValue): string | null {
   return v === null || v === undefined ? null : String(v);
 }
 
-function normalizeTime(v: string | null): string | null {
+/** "19:30:00" (the `time` column) and "19:30" (the federation) are the same kickoff. */
+export function normalizeTime(v: string | null): string | null {
   return v !== null ? v.replace(/^(\d{2}:\d{2}):00$/, "$1") : v;
 }
 
