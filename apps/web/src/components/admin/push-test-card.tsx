@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import useSWR from "swr";
 import { queries } from "@/lib/swr-queries";
 import { api, APIError } from "@/lib/api";
@@ -43,15 +44,14 @@ const statusVariant: Record<
 // instead of leaking the raw enum token into the UI.
 const STATUS_KEYS = new Set(Object.keys(statusVariant));
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString();
-}
-
 export function PushTestCard() {
   const t = useTranslations("settings.pushTest");
+  const format = useFormatter();
+  const formatDate = (iso: string | null): string => {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? "—" : format.dateTime(d, "full");
+  };
   const tStatus = useTranslations("notifications.statuses");
   const statusLabel = (status: string) =>
     tStatus(

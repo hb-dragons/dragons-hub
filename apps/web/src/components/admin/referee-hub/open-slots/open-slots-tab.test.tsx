@@ -8,6 +8,7 @@ import { OpenSlotsTab } from "./open-slots-tab";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (k: string) => k,
+  useLocale: () => "de",
   useFormatter: () => ({ dateTime: (d: Date) => d.toISOString().slice(0, 10) }),
 }));
 vi.mock("next/navigation", () => ({

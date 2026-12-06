@@ -1,6 +1,7 @@
 "use client"
 
-import { useFormatter, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
+import { useFormatter } from "@/lib/use-formatter"
 import type { MatchListItem } from "@dragons/shared"
 import { clubDayAnchor } from "@dragons/shared"
 import { Badge } from "@dragons/ui/components/badge"

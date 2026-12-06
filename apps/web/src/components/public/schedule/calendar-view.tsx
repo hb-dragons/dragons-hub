@@ -9,7 +9,8 @@ import {
   type ButtonHTMLAttributes,
 } from "react";
 import { useSearchParams } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { MatchListItem } from "@dragons/shared";
 import { api } from "@/lib/api";

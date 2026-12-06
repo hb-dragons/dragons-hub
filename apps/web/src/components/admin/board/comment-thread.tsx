@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import { Input } from "@dragons/ui/components/input";
 import { Button } from "@dragons/ui/components/button";
 import { Loader2, Send } from "lucide-react";

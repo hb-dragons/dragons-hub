@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";

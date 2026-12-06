@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useState, useCallback, useRef, useEffect } from "react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import {
   Card,
   CardContent,

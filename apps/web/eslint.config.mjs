@@ -55,6 +55,18 @@ export default defineConfig([
               message:
                 "Components use `api` or the `queries` registry, not the raw browserClient.",
             },
+            {
+              name: "next-intl",
+              importNames: ["useFormatter"],
+              message:
+                "Import `useFormatter` from @/lib/use-formatter: it keeps dates in German order in every UI locale.",
+            },
+            {
+              name: "next-intl/server",
+              importNames: ["getFormatter"],
+              message:
+                "Import `getFormatter` from @/lib/get-formatter: it keeps dates in German order in every UI locale.",
+            },
           ],
         },
       ],

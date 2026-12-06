@@ -6,6 +6,7 @@ import type { MatchListItem } from "@dragons/shared";
 import type { PublicTeam } from "./types";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "de",
   useFormatter: () => ({ dateTime: (d: Date) => d.toISOString().slice(0, 7) }),
   useTranslations: () => (k: string) => k,
 }));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CalendarDays, Search } from "lucide-react";
 import { api } from "@/lib/api";
@@ -12,7 +12,11 @@ import {
 } from "@dragons/ui/components/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@dragons/ui/components/tabs";
 import { Input } from "@dragons/ui/components/input";
+import { clubDayAnchor } from "@dragons/shared";
 import type { AdminBroadcastMatchListItem } from "@dragons/shared";
+import { formatGermanDateTime } from "@/lib/german-dates";
+
+const DATE_OPTS = { weekday: "short", day: "2-digit", month: "short" } as const;
 
 interface Props {
   open: boolean;
@@ -28,16 +32,6 @@ export function MatchPicker({ open, onOpenChange, onPick }: Props) {
   const [scope, setScope] = useState<Scope>("today");
   const [q, setQ] = useState("");
   const [list, setList] = useState<AdminBroadcastMatchListItem[]>([]);
-
-  const dateFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-      }),
-    [locale],
-  );
 
   useEffect(() => {
     if (!open) return;
@@ -123,7 +117,7 @@ export function MatchPicker({ open, onOpenChange, onPick }: Props) {
                   {m.guestName}
                 </span>
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {formatDate(dateFmt, m.kickoffDate)} ·{" "}
+                  {formatDate(locale, m.kickoffDate)} ·{" "}
                   {m.kickoffTime.slice(0, 5)}
                   {m.leagueName ? ` · ${m.leagueName}` : ""}
                 </span>
@@ -136,8 +130,8 @@ export function MatchPicker({ open, onOpenChange, onPick }: Props) {
   );
 }
 
-function formatDate(fmt: Intl.DateTimeFormat, isoDate: string): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  if (!y || !m || !d) return isoDate;
-  return fmt.format(new Date(y, m - 1, d));
+function formatDate(locale: string, isoDate: string): string {
+  const day = clubDayAnchor(isoDate);
+  if (Number.isNaN(day.getTime())) return isoDate;
+  return formatGermanDateTime(locale, day, DATE_OPTS);
 }

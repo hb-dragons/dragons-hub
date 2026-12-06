@@ -17,6 +17,7 @@ vi.mock("next-intl/server", () => ({
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (k: string) => k,
+  useLocale: () => "de",
   useFormatter: () => ({ dateTime: (d: Date) => d.toISOString().slice(0, 10) }),
 }));
 

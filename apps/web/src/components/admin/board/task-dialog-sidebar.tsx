@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations, type useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
+import type { useFormatter } from "@/lib/use-formatter";
 import {
   Select,
   SelectContent,

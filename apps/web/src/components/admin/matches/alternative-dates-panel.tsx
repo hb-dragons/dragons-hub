@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import { toast } from "sonner";
 import { ArrowLeft, ClipboardCopy, Info } from "lucide-react";
 import { Badge } from "@dragons/ui/components/badge";

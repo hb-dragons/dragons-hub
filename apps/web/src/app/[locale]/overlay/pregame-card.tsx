@@ -2,7 +2,9 @@
 
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { clubDayAnchor } from "@dragons/shared";
 import type { BroadcastMatch } from "@dragons/shared";
+import { formatGermanDateTime } from "@/lib/german-dates";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -104,15 +106,11 @@ function CenterInfo({
 }
 
 function formatDate(locale: string, isoDate: string): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  if (!y || !m || !d) return isoDate;
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      weekday: "short",
-      day: "2-digit",
-      month: "short",
-    }).format(new Date(y, m - 1, d));
-  } catch {
-    return isoDate;
-  }
+  const day = clubDayAnchor(isoDate);
+  if (Number.isNaN(day.getTime())) return isoDate;
+  return formatGermanDateTime(locale, day, {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  });
 }

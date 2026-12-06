@@ -1,5 +1,6 @@
 import { getPublicServerApi } from "@/lib/api.server";
-import { getTranslations, getFormatter } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
+import { getFormatter } from "@/lib/get-formatter";
 import { Link } from "@/lib/navigation";
 import { CalendarDays, Trophy, Users, Home } from "lucide-react";
 import type { MatchListItem } from "@dragons/shared";

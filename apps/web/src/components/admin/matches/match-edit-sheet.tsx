@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useCallback, useEffect, useId, useRef } from "react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useFormatter } from "@/lib/use-formatter";
 import { useRouter } from "@/lib/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
