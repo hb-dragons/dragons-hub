@@ -83,16 +83,16 @@ Basketball,Hannover,Spielplan,Tabelle,Ergebnisse,Verein,Schiedsrichter,Jugend,Li
 
 Die offizielle App der Hanover Basketball Dragons e.V.
 
-Für Fans, Eltern und Spieler – ohne Anmeldung:
+Für Fans, Eltern und Spieler:innen – ohne Anmeldung:
 • Spielplan aller Dragons-Teams mit Halle, Datum und Uhrzeit
 • Ergebnisse, sobald der Verband sie meldet
 • Tabellen aller Ligen, in denen unsere Teams spielen
-• Teamseiten und der direkte Vergleich mit dem nächsten Gegner
+• Teamseiten und der direkte Vergleich mit dem nächsten gegnerischen Team
 
 Für Mitglieder mit Vereinskonto:
 • „Heute“: die Spiele und Aufgaben des Tages auf einen Blick
-• Schiedsrichter-Einsätze ansehen, übernehmen und abgeben
-• Aufgaben-Boards für Vorstand und Trainer
+• Schiri-Einsätze ansehen, übernehmen und abgeben
+• Aufgaben-Boards für Vorstand und Trainer:innen
 • KI-Assistent für Fragen zu Spielplan und Verein (nur für Mitglieder,
   beantwortet von Google Gemini – die App weist beim ersten Öffnen darauf
   hin)

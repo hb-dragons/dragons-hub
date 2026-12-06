@@ -352,7 +352,7 @@ describe("AlternativeDatesPanel", () => {
 
   it.each([
     ["en", "Outside the round window", "Trainer also with Damen 1"],
-    ["de", "Außerhalb des Spieltagsfensters", "Trainer auch bei Damen 1"],
+    ["de", "Außerhalb des Spieltagsfensters", "Trainer:in auch bei Damen 1"],
   ] as const)("names both flags in %s", async (locale, round, collision) => {
     mocks.alternativeDates.mockResolvedValue(flagged);
 
