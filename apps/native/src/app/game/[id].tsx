@@ -222,7 +222,8 @@ export default function GameDetailScreen() {
               </View>
             ) : null}
 
-            {/* Teams and score */}
+            {/* Teams and score. The team columns pin to the top so both crests stay
+                level when only one name wraps to a second line. */}
             <View
               style={{
                 flexDirection: "row",
@@ -231,7 +232,7 @@ export default function GameDetailScreen() {
               }}
             >
               {/* Home team */}
-              <View style={{ flex: 1, alignItems: "center" }}>
+              <View style={{ flex: 1, alignItems: "center", alignSelf: "flex-start" }}>
                 <ClubLogo clubId={match.homeClubId} size={48} variant="chip" />
                 <Text
                   style={[
@@ -304,7 +305,7 @@ export default function GameDetailScreen() {
               </View>
 
               {/* Guest team */}
-              <View style={{ flex: 1, alignItems: "center" }}>
+              <View style={{ flex: 1, alignItems: "center", alignSelf: "flex-start" }}>
                 <ClubLogo clubId={match.guestClubId} size={48} variant="chip" />
                 <Text
                   style={[
