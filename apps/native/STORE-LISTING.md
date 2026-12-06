@@ -7,42 +7,62 @@ the first submission (#250).
 
 ## Review notes (paste into "Notes" in App Store Connect / Play)
 
-Accounts in this app are created by club administrators; there is no
-sign-up and no in-app password reset. The demo accounts below cover every
-role. Fans (signed out) see the public schedule, standings and teams.
-Signed-in Staff additionally see Today, the board tools and the
-"KI-Assistent", a members-only Q&A over club data powered by Google
-Gemini (a first-use notice explains this in-app); users with
-referee-assignment duties see an Officiating tab in place of Standings.
-Face ID lock is optional and off by default. Account closure: accounts
-are created and managed by the club, so a signed-in user requests closure
-in the app (Profile → "Konto löschen"). The screen explains that the
-referee and staff records the account links to stay; a confirmation sends
-the request to the club's server, which mails the club's data protection
-inbox, so no mail client is needed. Profile then shows the date of the
-request, and the club closes the account in its web admin
-(https://hbdragons.de/konto-loeschen/). Universal links are claimed for
-https://app.hbdragons.de. Push notifications are operational only
-(schedule changes, referee assignments, task reminders) and are explained
-before the system prompt.
+Text submitted with iOS 1.0 on 2026-12-06:
 
-Demo accounts (production API): filled in by #250 before submission.
+```
+Accounts are created by club administrators; there is no sign-up and no
+in-app password reset. Without sign-in, fans see the public schedule,
+standings and teams.
+
+The demo account is a coach account with read-only access. Signed in, it
+additionally shows Today ("Heute"), the task boards and the "KI-Assistent",
+a members-only Q&A over club data powered by Google Gemini (a first-use
+notice explains this in-app). Boards can be opened and read; creating or
+editing boards is reserved for other roles, so the "new board" button
+returns an error for this account. Accounts with referee-assignment duties
+see an Officiating tab in place of Standings; the demo account does not
+have this role because it would allow changes to live referee assignments.
+
+Face ID lock is optional and off by default.
+
+Account deletion: Profile → "Konto löschen". The screen explains which
+club records remain; confirming sends the request to the club's server,
+which notifies the club's data protection inbox. Profile then shows the
+request date and the club closes the account
+(https://hbdragons.de/konto-loeschen/). Please do not confirm the request
+on the demo account, otherwise it may be closed during review.
+
+Universal links are claimed for https://app.hbdragons.de. Push
+notifications are operational only (schedule changes, referee
+assignments, task reminders) and are explained before the system prompt.
+```
+
+Demo account (production API): `review@hbdragons.de`, role `coach`. One
+account, not one per role: `coach` is read-only, while `admin` and
+`refereeAdmin` could change live referee assignments. The password is not
+kept in the repo. Do not change its role or password, and keep at least
+one board visible to it, while a submission is in review.
 
 ## Privacy label (App Store Connect) / Data safety (Play)
 
-Both forms must match `ios.privacyManifests.NSPrivacyCollectedDataTypes`
-in `app.json` and § 11 of the Datenschutzerklärung. Since #238 the app
-collects one category:
+Both forms must match each other,
+`ios.privacyManifests.NSPrivacyCollectedDataTypes` in `app.json` and § 11
+of the Datenschutzerklärung. Label published in App Store Connect on
+2026-12-06; purpose is **App Functionality** for every type and nothing is
+used for tracking:
 
-- **Diagnostics → Crash Data** and **Diagnostics → Other Diagnostic
-  Data** — crash and error reports sent to the club's GlitchTip project.
-  Purpose **App Functionality**; **not** linked to the user's identity;
-  **not** used for tracking. The SDK runs with `sendDefaultPii: false`,
-  so no name, mail address or account id is attached.
+| Data type | Linked to the user |
+|---|---|
+| Contact Info → Name, Email Address, Phone Number | yes |
+| Identifiers → User ID, Device ID (push token) | yes |
+| User Content → Other User Content (board tasks) | yes |
+| Diagnostics → Crash Data, Other Diagnostic Data | no |
 
-Everything else the app sends (account data, push tokens, assistant
-prompts) goes to the club's own backend and is covered by the
-"Contact Info"/"User Content" answers, not by Diagnostics.
+Diagnostics go to the club's GlitchTip project; the SDK runs with
+`sendDefaultPii: false`, so no name, mail address or account id is
+attached. Everything else goes to the club's own backend. Assistant
+prompts are not declared: they are answered in real time and not stored
+on the club's server (Datenschutzerklärung § 11.6).
 
 ## Listing copy
 
