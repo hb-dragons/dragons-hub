@@ -460,6 +460,27 @@ export default function TeamDetailScreen() {
               onOpponentPress={handleOpponentPress}
             />
           </View>
+        ) : standingsData ? (
+          // Loaded, and no league lists this team: the federation publishes no
+          // table for some leagues (U10 plays without one). Saying so beats a
+          // section that is silently missing.
+          <View style={{ marginBottom: spacing.lg }}>
+            <Text
+              style={{
+                fontSize: 11,
+                fontFamily: fontFamilies.displayMedium,
+                color: colors.mutedForeground,
+                textTransform: "uppercase",
+                letterSpacing: 0.5,
+                marginBottom: spacing.sm,
+              }}
+            >
+              {i18n.t("teamDetail.standings")}
+            </Text>
+            <Text style={[textStyles.body, { color: colors.mutedForeground }]}>
+              {i18n.t("teamDetail.noStandings")}
+            </Text>
+          </View>
         ) : null}
 
       {/* 7. All Games — the heading only; the rows are the list itself. */}

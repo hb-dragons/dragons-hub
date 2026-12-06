@@ -157,6 +157,7 @@
     "losses": "Losses",
     "diff": "Diff",
     "standings": "Standings",
+    "noStandings": "This league has no standings.",
     "allGames": "All Games"
   },
   "gameDetail": {
@@ -289,8 +290,7 @@
     "unknownError": "Unknown error",
     "unexpectedError": "An unexpected error occurred",
     "invalidCredentials": "Invalid email or password",
-    "staffSignInPrompt": "Sign in as referee or admin",
-    "staffSignInHint": "Fans don't need an account to use the app.",
+    "staffSignInPrompt": "Club-internal sign-in",
     "noAccountHint": "No account? Ask your club admin to create one.",
     "unlockWith": "Unlock with %{method}",
     "lockedHint": "The app is locked."

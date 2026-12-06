@@ -1174,6 +1174,7 @@
       "pointsDiff": "+/-",
       "leaguePosition": "Tabellenplatz",
       "standings": "Tabelle",
+      "noStandings": "Für diese Liga gibt es keine Tabelle.",
       "recentGames": "Letzte Spiele",
       "noTeam": "Team nicht gefunden"
     },

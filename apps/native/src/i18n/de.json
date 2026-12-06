@@ -157,6 +157,7 @@
     "losses": "Niederl.",
     "diff": "Diff",
     "standings": "Tabelle",
+    "noStandings": "Für diese Liga gibt es keine Tabelle.",
     "allGames": "Alle Spiele"
   },
   "gameDetail": {
@@ -289,8 +290,7 @@
     "unknownError": "Unbekannter Fehler",
     "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten",
     "invalidCredentials": "Ungültige E-Mail oder Passwort",
-    "staffSignInPrompt": "Als Schiedsrichter oder Admin anmelden",
-    "staffSignInHint": "Als Fan brauchst du kein Konto.",
+    "staffSignInPrompt": "Vereinsinterner Login",
     "noAccountHint": "Kein Konto? Bitte deinen Vereins-Admin, eines zu erstellen.",
     "unlockWith": "Mit %{method} entsperren",
     "lockedHint": "Die App ist gesperrt."

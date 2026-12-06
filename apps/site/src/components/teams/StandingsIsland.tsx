@@ -85,6 +85,15 @@ export default function StandingsIsland({
 
   const standings = rows ?? [];
 
+  // No league lists this team: the federation publishes no table for some
+  // leagues (U10 plays without one). A column header above zero rows and a
+  // "0 Teams" footer read as a broken page, so say it instead.
+  if (standings.length === 0) {
+    return (
+      <p className="text-center text-muted-foreground py-8">{strings.teams.noStandings}</p>
+    );
+  }
+
   return (
     <div className="flex flex-col border rounded-lg overflow-hidden">
       <div className="relative overflow-auto">
