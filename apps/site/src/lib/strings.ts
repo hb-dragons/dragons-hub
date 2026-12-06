@@ -237,6 +237,7 @@ export const strings = {
     colBaskets: "Körbe",
     teamsCount: "Teams",
     standingsError: "Fehler beim Laden",
+    noStandings: "Für diese Liga gibt es keine Tabelle.",
     gamesLoadError: "Konnte nicht geladen werden. Bitte versuche es später erneut.",
   },
   scoreboard: {

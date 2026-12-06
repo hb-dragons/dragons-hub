@@ -153,6 +153,7 @@
     "losses": "Losses",
     "diff": "Diff",
     "standings": "Standings",
+    "noStandings": "This league has no standings.",
     "allGames": "All Games"
   },
   "gameDetail": {

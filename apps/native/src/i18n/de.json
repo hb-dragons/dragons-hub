@@ -153,6 +153,7 @@
     "losses": "Niederl.",
     "diff": "Diff",
     "standings": "Tabelle",
+    "noStandings": "Für diese Liga gibt es keine Tabelle.",
     "allGames": "Alle Spiele"
   },
   "gameDetail": {

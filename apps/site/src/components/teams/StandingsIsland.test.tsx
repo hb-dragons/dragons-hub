@@ -56,6 +56,21 @@ describe("StandingsIsland", () => {
     expect(screen.getByText("HB Dragons 1")).toBeInTheDocument();
   });
 
+  // U10 plays without an official table: the federation serves none, so no
+  // league lists the team. That used to render the header above zero rows.
+  it("says the league has no table when no league lists the team", async () => {
+    getStandings.mockResolvedValue([
+      { standings: [{ teamApiId: 99, teamName: "Other", position: 1 }] },
+    ]);
+
+    render(<StandingsIsland teamApiId={7} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(strings.teams.noStandings)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
   /**
    * Build-time first paint: teams/[slug].astro adapts the team's league rows
    * from the build's standings fetch, so the static HTML carries the table.

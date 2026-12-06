@@ -82,6 +82,7 @@ export default async function TeamDetailPage({
     pointsDiff: string;
     leaguePosition: string;
     standings: string;
+    noStandings: string;
     recentGames: string;
     noTeam: string;
   };
@@ -102,13 +103,14 @@ export default async function TeamDetailPage({
     api
       .getMatches({ teamApiId: team.apiTeamPermanentId, limit: 100, sort: "asc" })
       .catch(() => ({ items: [] as MatchListItem[] })),
-    api.getStandings().catch(() => [] as LeagueStandings[]),
+    // null, not []: a failed fetch must not read as "this league has no table".
+    api.getStandings().catch(() => null as LeagueStandings[] | null),
   ]);
 
   // Find this team's league standings. Matched on the permanent api id, not
   // the display name: squad names repeat across leagues.
   const leagueStandings: LeagueStandings | null = findLeagueStandingsForTeam(
-    standings,
+    standings ?? undefined,
     team.apiTeamPermanentId,
   );
 
@@ -273,6 +275,17 @@ export default async function TeamDetailPage({
               </tbody>
             </table>
           </div>
+        </section>
+      )}
+
+      {/* The federation publishes no table for some leagues (U10 plays
+          without one); say so rather than drop the section silently. */}
+      {!leagueStandings && standings !== null && (
+        <section>
+          <p className="mb-2 font-display text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {td.standings}
+          </p>
+          <p className="text-sm text-muted-foreground">{td.noStandings}</p>
         </section>
       )}
 
