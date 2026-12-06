@@ -12,6 +12,7 @@ vi.mock("@/lib/local-storage", () => ({
 import {
   PUSH_PROMPT_DEFERRED_KEY,
   decidePushFlow,
+  holdsPushPrompt,
   pushStatusLabelKey,
   notificationsAction,
   recordPushSheetDismissal,
@@ -40,6 +41,18 @@ describe("decidePushFlow", () => {
   it("does nothing signed out or on a simulator", () => {
     expect(decidePushFlow({ ...base, status: "granted", signedIn: false })).toBe("none");
     expect(decidePushFlow({ ...base, status: "undetermined", isDevice: false })).toBe("none");
+  });
+});
+
+describe("holdsPushPrompt", () => {
+  it("holds the sheet back while the sign-in sheet is up", () => {
+    expect(holdsPushPrompt("/sign-in")).toBe(true);
+  });
+
+  it("lets it through once sign-in has closed onto the tabs", () => {
+    expect(holdsPushPrompt("/today")).toBe(false);
+    expect(holdsPushPrompt("/")).toBe(false);
+    expect(holdsPushPrompt("/profile")).toBe(false);
   });
 });
 
