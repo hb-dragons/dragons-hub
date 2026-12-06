@@ -29,6 +29,30 @@ export function decidePushFlow({
   return "none";
 }
 
+/** Pathname of the sign-in sheet (`app/(auth)/sign-in.tsx`; the group adds no segment). */
+const SIGN_IN_PATH = "/sign-in";
+
+/**
+ * Whether the pre-permission sheet has to wait for the screen at `pathname`.
+ *
+ * The session appears while the sign-in sheet is still up: it first focuses
+ * Today underneath and only then dismisses itself (`lib/auth/sign-in-exit.ts`).
+ * A sheet pushed in that window lands on top of sign-in, and sign-in's
+ * `dismiss` then closes *it* instead, which also wrote the deferral, so the
+ * explanation was shown for a moment and never again.
+ */
+export function holdsPushPrompt(pathname: string): boolean {
+  return pathname === SIGN_IN_PATH;
+}
+
+/**
+ * How long to wait after the sign-in sheet has gone before presenting the
+ * pre-permission sheet. UIKit drops a presentation requested while a
+ * dismissal is still animating; the page-sheet dismissal takes about half a
+ * second.
+ */
+export const PUSH_PROMPT_SETTLE_MS = 700;
+
 export async function readPushPromptDeferred(): Promise<boolean> {
   try {
     return (await localStorage.getItem(PUSH_PROMPT_DEFERRED_KEY)) === "1";
