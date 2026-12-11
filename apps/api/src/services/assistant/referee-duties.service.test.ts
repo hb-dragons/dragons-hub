@@ -109,11 +109,12 @@ describe("getRefereeDuties", () => {
 
   it("lists open slots exactly as the referee hub shows them", async () => {
     const refereeId = await seedReferee();
-    await seedGame({ apiMatchId: 1 }); // both slots open
-    await seedGame({ apiMatchId: 2, ...assignedToMe }); // mine: not an open slot for me
-    await seedGame({ apiMatchId: 3, ...fullyStaffed });
-    await seedGame({ apiMatchId: 4, isHomeGame: false, isGuestGame: true }); // away: not allowed
-    await seedGame({ apiMatchId: 5, kickoffDate: "2026-01-19" }); // past
+    await seedGame({ apiMatchId: 1, homeTeamName: "Open both" });
+    await seedGame({ apiMatchId: 2, homeTeamName: "Open SR2", sr1Status: "assigned", sr1RefereeApiId: OTHER });
+    await seedGame({ apiMatchId: 3, homeTeamName: "Mine", ...assignedToMe }); // not an open slot for me
+    await seedGame({ apiMatchId: 4, homeTeamName: "Staffed", ...fullyStaffed });
+    await seedGame({ apiMatchId: 5, homeTeamName: "Away", isHomeGame: false, isGuestGame: true }); // not allowed
+    await seedGame({ apiMatchId: 6, homeTeamName: "Past", kickoffDate: "2026-01-19" });
 
     const r = await getRefereeDuties(refereeId, NOW);
     const hub = await getVisibleRefereeGames(refereeId, {
@@ -122,9 +123,18 @@ describe("getRefereeDuties", () => {
       dateFrom: "2026-01-20",
     });
 
-    const hubOpen = hub.items.filter((g) => g.mySlot === null && g.claimableSlots.length > 0);
-    expect(r.openSlots.map((g) => g.slots)).toEqual([["SR1", "SR2"]]);
-    expect(r.openSlots).toHaveLength(hubOpen.length);
+    // What the hub offers this referee to take: its open games minus their own.
+    const hubOffers = hub.items
+      .filter((g) => g.mySlot === null)
+      .map((g) => [g.homeTeamName, g.claimableSlots]);
+    expect(hubOffers).toEqual([
+      ["Open both", [1, 2]],
+      ["Open SR2", [2]],
+    ]);
+    expect(r.openSlots.map((g) => [g.home, g.slots])).toEqual([
+      ["Open both", ["SR1", "SR2"]],
+      ["Open SR2", ["SR2"]],
+    ]);
   });
 
   it("leaves out a withdrawn assignment", async () => {
@@ -154,9 +164,33 @@ describe("getRefereeDuties", () => {
     const refereeId = await seedReferee();
     for (let i = 1; i <= 4; i++) await seedGame({ apiMatchId: i });
 
-    const r = await getRefereeDuties(refereeId, NOW, 3);
+    const r = await getRefereeDuties(refereeId, NOW, { openLimit: 3, hubWindow: 200 });
 
     expect(r.openSlots).toHaveLength(3);
+    expect(r.moreOpenSlots).toBe(true);
+  });
+
+  it("keeps the referee's own games when open games fill the read window", async () => {
+    const refereeId = await seedReferee();
+    for (let i = 1; i <= 3; i++) await seedGame({ apiMatchId: i, kickoffDate: "2026-01-24" });
+    await seedGame({ apiMatchId: 9, ...assignedToMe, kickoffDate: "2026-03-01" });
+
+    const r = await getRefereeDuties(refereeId, NOW, { openLimit: 15, hubWindow: 2 });
+
+    expect(r.myGames.map((g) => g.date)).toEqual(["2026-03-01"]);
+  });
+
+  it("is empty for an unknown referee id", async () => {
+    expect(await getRefereeDuties(4242, NOW)).toEqual({ myGames: [], openSlots: [], moreOpenSlots: false });
+  });
+
+  it("says there is more when the hub has open games past its read window", async () => {
+    const refereeId = await seedReferee();
+    for (let i = 1; i <= 3; i++) await seedGame({ apiMatchId: i });
+
+    const r = await getRefereeDuties(refereeId, NOW, { openLimit: 15, hubWindow: 2 });
+
+    expect(r.openSlots).toHaveLength(2);
     expect(r.moreOpenSlots).toBe(true);
   });
 });
