@@ -217,6 +217,10 @@ export function makeQueries(api: Api) {
       key: SWR_KEYS.knowledgeEntries,
       fetcher: () => api.assistant.knowledge(),
     }),
+    knowledgeAccess: (id: number) => ({
+      key: SWR_KEYS.knowledgeAccess(id),
+      fetcher: () => api.assistant.knowledgeAccess(id),
+    }),
   } as const;
 }
 

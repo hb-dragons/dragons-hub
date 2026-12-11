@@ -31,17 +31,17 @@ export const reportUnansweredTool: ChatTool = defineTool(
   async () => ({ recorded: true }),
 );
 
-/** Drops every chunk belonging to a call of `toolName` from a UI message stream. */
+/** Drops every chunk belonging to a call of one of `toolNames` from a UI message stream. */
 export function hideToolChunks(
   stream: ReadableStream<UIMessageChunk>,
-  toolName: string,
+  toolNames: readonly string[],
 ): ReadableStream<UIMessageChunk> {
   const hidden = new Set<string>();
   return stream.pipeThrough(
     new TransformStream<UIMessageChunk, UIMessageChunk>({
       transform(chunk, controller) {
         if ("toolCallId" in chunk) {
-          if ("toolName" in chunk && chunk.toolName === toolName) hidden.add(chunk.toolCallId);
+          if ("toolName" in chunk && toolNames.includes(chunk.toolName)) hidden.add(chunk.toolCallId);
           if (hidden.has(chunk.toolCallId)) return;
         }
         controller.enqueue(chunk);

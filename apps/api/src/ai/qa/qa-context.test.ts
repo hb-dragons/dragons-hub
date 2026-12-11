@@ -137,6 +137,8 @@ describe("loadQaPromptContext", () => {
       roster: [],
       user: { name: "Kim", roles: ["admin"], teams: [] },
       knowledge: [],
+      sensitiveTitles: [],
+      reader: { roles: ["admin"], teamIds: [] },
     });
   });
 });
@@ -183,14 +185,27 @@ describe("loadQaPromptContext knowledge", () => {
     expect(await promptFor({ role: "coach" })).not.toContain("Freitag 19 Uhr.");
   });
 
-  it("keeps expired and sensitive entries out of every prompt", async () => {
+  it("keeps expired entries and every sensitive value out of every prompt", async () => {
     await knowledge("Alt", "Abgelaufener Text.", { until: "2026-12-08" });
     await knowledge("Schrank-PIN", "4711-geheim", { sensitive: true });
 
     const adminPrompt = await promptFor({ role: "admin" });
     expect(adminPrompt).not.toContain("Abgelaufener Text.");
     expect(adminPrompt).not.toContain("4711-geheim");
-    expect(adminPrompt).not.toContain("Schrank-PIN");
+    expect(await promptFor({ role: "coach" })).not.toContain("4711-geheim");
+  });
+
+  it("names a sensitive entry by title to a coach and hides it from a plain member", async () => {
+    const id = await knowledge("Schrank-PIN", "4711-geheim", { sensitive: true });
+
+    const coach = await loadQaPromptContext({ role: "coach" }, NOW);
+    expect(coach.sensitiveTitles).toEqual([{ id, title: "Schrank-PIN", category: "Halle" }]);
+    expect(coach.reader).toEqual({ roles: ["coach"], teamIds: [] });
+    expect(await promptFor({ role: "coach" })).toContain(`- [${id}] Schrank-PIN (Halle)`);
+
+    const memberPrompt = await promptFor({});
+    expect(memberPrompt).not.toContain("Schrank-PIN");
+    expect(memberPrompt).not.toContain("Sensitive club entries");
   });
 
   it("warns once the inlined knowledge passes the size threshold", async () => {

@@ -81,9 +81,11 @@ describe("knowledge entry requests satisfy @dragons/contracts schemas", () => {
     const { api, requests } = recordingClient();
     await api.knowledge();
     await api.deleteKnowledge(3);
+    await api.knowledgeAccess(3);
     expect(requests.map((r) => [r.method, new URL(r.url).pathname])).toEqual([
       ["GET", "/admin/assistant/knowledge"],
       ["DELETE", "/admin/assistant/knowledge/3"],
+      ["GET", "/admin/assistant/knowledge/3/access"],
     ]);
   });
 });

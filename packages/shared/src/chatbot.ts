@@ -42,3 +42,14 @@ export interface KnowledgeEntry {
   /** ISO 8601 instant. */
   updatedAt: string;
 }
+
+/** One read of a sensitive knowledge entry through the assistant (#436). */
+export interface KnowledgeAccess {
+  userId: string;
+  /** The reader's name when they read it; null when the account had none. */
+  userName: string | null;
+  /** False for a refused attempt: wrong role, outside the audience, expired. */
+  granted: boolean;
+  /** ISO 8601 instant. */
+  createdAt: string;
+}

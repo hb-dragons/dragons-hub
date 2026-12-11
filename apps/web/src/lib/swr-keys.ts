@@ -125,4 +125,5 @@ export const SWR_KEYS = {
   chatbotUnanswered: (limit: number, offset: number) =>
     `/admin/assistant/unanswered?limit=${limit}&offset=${offset}`,
   knowledgeEntries: "/admin/assistant/knowledge",
+  knowledgeAccess: (id: number) => `/admin/assistant/knowledge/${id}/access`,
 } as const;

@@ -84,7 +84,7 @@ describe("hideToolChunks", () => {
       { type: "finish" },
     ];
 
-    const out = await drain(hideToolChunks(streamOf(chunks), UNANSWERED_TOOL_NAME));
+    const out = await drain(hideToolChunks(streamOf(chunks), [UNANSWERED_TOOL_NAME]));
 
     expect(out.some((c) => "toolCallId" in c && c.toolCallId === "h1")).toBe(false);
     expect(out).toEqual(chunks.filter((c) => !("toolCallId" in c && c.toolCallId === "h1")));
@@ -109,6 +109,19 @@ describe("lastUserQuestion", () => {
 });
 
 describe("turnRecord", () => {
+  it("keeps only the name of a secret-entry call, never its input or the value it returned", () => {
+    const step = {
+      toolCalls: [{ toolName: "get_secret_entry", input: { entryId: 3 } }],
+      toolResults: [{ toolName: "get_secret_entry", output: { title: "Schrank-PIN", value: "4711-geheim" } }],
+    };
+
+    const row = turnRecord({ question: "Wie lautet die Schrank-PIN?", steps: [step] });
+
+    expect(row.toolNames).toEqual(["get_secret_entry"]);
+    expect(JSON.stringify(row)).not.toContain("4711-geheim");
+    expect(JSON.stringify(row)).not.toContain("entryId");
+  });
+
   it("lists the data tools in call order and turns the report tool into the flag", () => {
     expect(
       turnRecord({

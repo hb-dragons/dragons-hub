@@ -1935,7 +1935,7 @@
       "bodyHint": "Markdown. Schreib es so, wie du die Frage selbst beantworten würdest.",
       "rolesHint": "Ohne Rolle sehen es alle angemeldeten Mitglieder. Mit Rollen nur, wer eine davon hat.",
       "teamHint": "Ein Team beschränkt es auf dessen Trainer und Betreuer in dieser Saison. Für alles, was Spieler oder Eltern erfahren sollen, etwa Trainingszeiten, leer lassen.",
-      "sensitiveHint": "Vorerst nicht in den Antworten des Assistenten; die Ausgabe über einen protokollierten Abruf folgt separat.",
+      "sensitiveHint": "Der Assistent nennt diesen Eintrag nur Trainern, Teammanagern und Admins aus der Zielgruppe und gibt den Wert über einen protokollierten Abruf heraus.",
       "saveFailed": "Der Eintrag konnte nicht gespeichert werden.",
       "fields": {
         "title": "Titel",
@@ -1945,7 +1945,13 @@
         "team": "Team",
         "validUntil": "Gültig bis",
         "sensitive": "Vertraulich"
-      }
+      },
+      "access": "Abrufe von {title}",
+      "accessTitle": "Abrufe von „{title}“",
+      "accessSubtitle": "Jede Anfrage an den Assistenten nach diesem Wert, gewährt oder abgelehnt. Der Wert selbst wird nicht protokolliert.",
+      "accessEmpty": "Noch niemand hat den Assistenten nach diesem Eintrag gefragt.",
+      "granted": "Gewährt",
+      "refused": "Abgelehnt"
     }
   }
 }

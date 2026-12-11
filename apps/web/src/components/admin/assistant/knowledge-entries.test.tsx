@@ -114,4 +114,17 @@ describe("KnowledgeEntries", () => {
     expect(await screen.findByText("assistantAdmin.knowledge.editTitle")).toBeInTheDocument();
     expect(screen.getByLabelText("assistantAdmin.knowledge.fields.title")).toHaveValue("Ballwagen");
   });
+
+  it("offers the read log for a sensitive entry only", async () => {
+    swr.data.set(KNOWLEDGE_KEY, [entry(), entry({ id: 2, title: "Schrank-PIN", sensitive: true })]);
+    swr.data.set("/admin/assistant/knowledge/2/access", []);
+    render(<KnowledgeEntries />);
+
+    expect(screen.queryByLabelText('assistantAdmin.knowledge.access:{"title":"Ballwagen"}')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('assistantAdmin.knowledge.access:{"title":"Schrank-PIN"}'));
+    expect(await screen.findByText("assistantAdmin.knowledge.accessEmpty")).toBeInTheDocument();
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByText("assistantAdmin.knowledge.accessEmpty")).not.toBeInTheDocument());
+  });
 });
