@@ -32,8 +32,8 @@ describe("sportsOrganization", () => {
   it("carries the Vereinsanschrift as a PostalAddress", () => {
     expect(org.address).toEqual({
       "@type": "PostalAddress",
-      streetAddress: "Kolbergstraße 7",
-      postalCode: "30175",
+      streetAddress: "Dömitzer Straße 8",
+      postalCode: "30625",
       addressLocality: "Hannover",
       addressCountry: "DE",
     });

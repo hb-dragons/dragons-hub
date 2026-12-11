@@ -17,8 +17,8 @@ export const strings = {
     // Vereinsanschrift (Impressum) — schema.org PostalAddress on the home
     // page's SportsOrganization, so local search can place the club.
     address: {
-      street: "Kolbergstraße 7",
-      postalCode: "30175",
+      street: "Dömitzer Straße 8",
+      postalCode: "30625",
       city: "Hannover",
       country: "DE",
     },
