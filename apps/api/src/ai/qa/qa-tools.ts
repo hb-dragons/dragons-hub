@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isReferee } from "@dragons/shared";
 import { defineTool, type ChatTool } from "../tool-kit";
 import {
   findClubMatches,
@@ -11,6 +12,8 @@ import {
   getTeamLeagueTable,
   getTeamStaff,
 } from "../../services/assistant/club-info.service";
+import { getRefereeDuties } from "../../services/assistant/referee-duties.service";
+import type { QaUser } from "./qa-context";
 
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 
@@ -55,7 +58,8 @@ const hallTimesInput = z.object({
   teamApiId: teamApiId.describe("A club team's teamApiId: its home halls."),
 });
 
-export const qaTools: ChatTool[] = [
+/** The tools every signed-in member gets. */
+const memberTools: ChatTool[] = [
   defineTool(
     "find_matches",
     "The club's games, filtered by period, team, home or away, venue, and played or upcoming. Without a period it covers the active season. Each row has the Berlin date, weekday and time, both teams, league, venue, score and the club team's result (W/L), plus cancelled, forfeited and rescheduled flags. At most 30 rows; moreResults says when a narrower query is needed. Do not count wins or losses from these rows: use get_record.",
@@ -99,3 +103,29 @@ export const qaTools: ChatTool[] = [
     (i) => getTeamStaff(i.teamApiId),
   ),
 ];
+
+/**
+ * The referee's own duties. Built per session from the session user, and the
+ * executor checks the referee link again: whoever the model claims to be, it
+ * can only read the signed-in referee's games. The input takes no fields, so
+ * no id can be smuggled in.
+ */
+export function refereeDutiesTool(user: QaUser): ChatTool {
+  return defineTool(
+    "get_my_referee_duties",
+    "The signed-in referee's own upcoming games (date, time, game, venue, slot) and the open referee slots they could take, as the referee hub shows them. Read-only: taking or dropping a slot happens in the referee hub, not here.",
+    z.strictObject({}),
+    async () => {
+      if (!isReferee(user)) throw new Error("Only a referee can read referee duties");
+      return getRefereeDuties(user.refereeId);
+    },
+  );
+}
+
+/**
+ * The tools offered to one signed-in user. A tool the user may not use is
+ * absent, not merely refused, so the model never learns it exists.
+ */
+export function qaToolsFor(user: QaUser): ChatTool[] {
+  return isReferee(user) ? [...memberTools, refereeDutiesTool(user)] : memberTools;
+}

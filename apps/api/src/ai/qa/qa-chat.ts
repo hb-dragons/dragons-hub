@@ -2,7 +2,7 @@ import { streamText, stepCountIs, convertToModelMessages, createUIMessageStreamR
 import type { UIMessage } from "ai";
 import { chatbotModel } from "../../config/ai";
 import { toAiSdkTools } from "../tool-kit";
-import { qaTools } from "./qa-tools";
+import { qaToolsFor } from "./qa-tools";
 import { buildClubQaSystemPrompt } from "./qa-system-prompt";
 import { loadQaPromptContext, type QaUser } from "./qa-context";
 import {
@@ -21,7 +21,7 @@ export const QA_STEP_BUDGET = 5;
 
 export async function streamClubQaChat(opts: {
   messages: UIMessage[];
-  /** The signed-in user. Later slices gate tools and knowledge on it. */
+  /** The signed-in user. The tool list and the prompt are gated on it. */
   user: QaUser;
   locale?: string;
   now?: Date;
@@ -31,9 +31,10 @@ export async function streamClubQaChat(opts: {
     model: chatbotModel(),
     system: buildClubQaSystemPrompt({ locale: opts.locale, now: opts.now, context }),
     messages: await convertToModelMessages(opts.messages),
-    // `reportUnansweredTool` stays out of `qaTools`: that list is what clients
-    // render and what the part budget counts, and this tool reaches neither.
-    tools: toAiSdkTools([...qaTools, reportUnansweredTool]),
+    // `reportUnansweredTool` stays out of `qaToolsFor`: that list is what
+    // clients render and what the part budget counts, and this tool reaches
+    // neither.
+    tools: toAiSdkTools([...qaToolsFor(opts.user), reportUnansweredTool]),
     stopWhen: stepCountIs(QA_STEP_BUDGET),
     onFinish: ({ steps }) =>
       logChatbotTurn({ messages: opts.messages, steps, locale: opts.locale }),

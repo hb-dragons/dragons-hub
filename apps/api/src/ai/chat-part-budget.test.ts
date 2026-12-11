@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { qaChatBodySchema } from "@dragons/contracts";
 import { QA_STEP_BUDGET } from "./qa/qa-chat";
-import { qaTools } from "./qa/qa-tools";
+import { qaToolsFor } from "./qa/qa-tools";
+
+/** A user every gated tool is offered to: the widest tool list the route has. */
+const qaTools = qaToolsFor({ role: "admin", personId: 1, refereeId: 1 });
 
 /**
  * Keeps the club Q&A route's per-message part bound honest.

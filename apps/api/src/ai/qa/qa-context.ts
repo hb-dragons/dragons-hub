@@ -10,6 +10,8 @@ export interface QaUser {
   name?: string | null;
   role?: string | null;
   personId?: number | null;
+  /** The linked referee, which unlocks the referee duties tool. */
+  refereeId?: number | null;
 }
 
 interface QaRosterTeam {

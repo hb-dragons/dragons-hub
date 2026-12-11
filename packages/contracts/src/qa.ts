@@ -5,14 +5,16 @@ import { chatBodySchema } from "./chat-body";
  * Per-message part bound for the club Q&A chat.
  *
  * This is the route's theoretical maximum, not an estimate. `qa-chat.ts` runs
- * `stopWhen: stepCountIs(QA_STEP_BUDGET)` (5) against `qaTools` (7 tools:
- * `find_matches`, `get_record`, `get_team_form`, `get_standings`, `get_venue`,
- * `get_hall_times`, `get_team_staff`), and a single step can add at most:
+ * `stopWhen: stepCountIs(QA_STEP_BUDGET)` (5) against the widest tool list
+ * `qaToolsFor` gives (8 tools for a referee: `find_matches`, `get_record`,
+ * `get_team_form`, `get_standings`, `get_venue`, `get_hall_times`,
+ * `get_team_staff`, `get_my_referee_duties`), and a single step can add at
+ * most:
  *
- *   1 `step-start` + 7 `tool-*` (all tools called in parallel)
- *   + 1 `text` + 1 `reasoning` = 10 parts
+ *   1 `step-start` + 8 `tool-*` (all tools called in parallel)
+ *   + 1 `text` + 1 `reasoning` = 11 parts
  *
- * 5 steps x 10 = 50. The bound only ever moves with the tool list: a client
+ * 5 steps x 11 = 55. The bound only ever moves with the tool list: a client
  * still holding an older, smaller message stays valid. The earlier value of 20
  * was a deliberate under-estimate, kept on the grounds that a three-tool
  * club-info chat does not fan out that far in practice. That traded a cheap
@@ -27,7 +29,7 @@ import { chatBodySchema } from "./chat-body";
  * See `chat-body.ts` for why the bound is an explicit argument per route rather
  * than a shared constant.
  */
-const MAX_PARTS_PER_MESSAGE = 50;
+const MAX_PARTS_PER_MESSAGE = 55;
 
 export const qaChatBodySchema = chatBodySchema({
   maxPartsPerMessage: MAX_PARTS_PER_MESSAGE,

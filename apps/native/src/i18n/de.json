@@ -514,6 +514,7 @@
       "get_venue": "die Halle",
       "get_hall_times": "Hallenzeiten",
       "get_team_staff": "das Trainerteam",
+      "get_my_referee_duties": "deine Schiri-Einsätze",
       "fallback": "Vereinsdaten"
     }
   },
