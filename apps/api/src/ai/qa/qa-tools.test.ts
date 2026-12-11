@@ -2,16 +2,24 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const m = vi.hoisted(() => ({
-  getHomeDashboard: vi.fn(),
-  getStandings: vi.fn(),
   findClubMatches: vi.fn(),
   getClubRecord: vi.fn(),
+  getTeamForm: vi.fn(),
+  findVenues: vi.fn(),
+  getHallTimes: vi.fn(),
+  getTeamLeagueTable: vi.fn(),
+  getTeamStaff: vi.fn(),
 }));
-vi.mock("../../services/public/home-dashboard.service", () => ({ getHomeDashboard: m.getHomeDashboard }));
-vi.mock("../../services/admin/standings-admin.service", () => ({ getStandings: m.getStandings }));
 vi.mock("../../services/public/match-finder.service", () => ({
   findClubMatches: m.findClubMatches,
   getClubRecord: m.getClubRecord,
+  getTeamForm: m.getTeamForm,
+}));
+vi.mock("../../services/assistant/club-info.service", () => ({
+  findVenues: m.findVenues,
+  getHallTimes: m.getHallTimes,
+  getTeamLeagueTable: m.getTeamLeagueTable,
+  getTeamStaff: m.getTeamStaff,
 }));
 
 // --- Imports (after mocks) ---
@@ -29,28 +37,18 @@ describe("qaTools", () => {
   it("exposes the tool set", () => {
     expect(qaTools.map((t) => t.name).sort()).toEqual([
       "find_matches",
-      "get_dashboard",
+      "get_hall_times",
       "get_record",
       "get_standings",
+      "get_team_form",
+      "get_team_staff",
+      "get_venue",
     ]);
   });
 
-  it("reads match data through no admin service", () => {
+  it("imports no admin service", () => {
     const source = readFileSync(new URL("./qa-tools.ts", import.meta.url), "utf8");
-    expect(source).not.toMatch(/services\/admin\/match-/);
-  });
-
-  it("get_dashboard calls getHomeDashboard", async () => {
-    m.getHomeDashboard.mockResolvedValue({ nextGame: null });
-    const r = await byName("get_dashboard").execute({});
-    expect(m.getHomeDashboard).toHaveBeenCalled();
-    expect(r).toEqual({ nextGame: null });
-  });
-
-  it("get_standings calls getStandings", async () => {
-    m.getStandings.mockResolvedValue([]);
-    await byName("get_standings").execute({});
-    expect(m.getStandings).toHaveBeenCalled();
+    expect(source).not.toMatch(/services\/admin\//);
   });
 
   it("find_matches passes the filters through and returns the service result", async () => {
@@ -78,5 +76,30 @@ describe("qaTools", () => {
     const r = await byName("get_record").execute({ side: "home", dateFrom: "2025-11-01", dateTo: "2025-11-30" });
     expect(m.getClubRecord).toHaveBeenCalledWith({ side: "home", dateFrom: "2025-11-01", dateTo: "2025-11-30" });
     expect(r).toMatchObject({ wins: 1 });
+  });
+
+  it.each([
+    ["get_team_form", m.getTeamForm],
+    ["get_standings", m.getTeamLeagueTable],
+    ["get_team_staff", m.getTeamStaff],
+  ])("%s takes one required team", async (name, service) => {
+    service.mockResolvedValue("ok");
+    expect(await byName(name).execute({ teamApiId: 7 })).toBe("ok");
+    expect(service).toHaveBeenCalledWith(7);
+    await expect(byName(name).execute({})).rejects.toThrow();
+  });
+
+  it("get_venue passes a game id or a name", async () => {
+    m.findVenues.mockResolvedValue([]);
+    await byName("get_venue").execute({ matchId: 12 });
+    await byName("get_venue").execute({ name: "Nord" });
+    expect(m.findVenues.mock.calls).toEqual([[{ matchId: 12 }], [{ name: "Nord" }]]);
+  });
+
+  it("get_hall_times passes the venue, team and period", async () => {
+    m.getHallTimes.mockResolvedValue({ halls: [] });
+    const input = { venue: "Nord", teamApiId: 7, dateFrom: "2026-01-01", dateTo: "2026-01-14" };
+    await byName("get_hall_times").execute(input);
+    expect(m.getHallTimes).toHaveBeenCalledWith(input);
   });
 });

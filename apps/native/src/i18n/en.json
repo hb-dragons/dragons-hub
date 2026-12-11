@@ -507,10 +507,13 @@
       "failed": "Couldn't read %{what}"
     },
     "tools": {
-      "get_standings": "standings",
-      "get_dashboard": "the club overview",
+      "get_standings": "the standings",
       "find_matches": "fixtures",
       "get_record": "the season record",
+      "get_team_form": "recent form",
+      "get_venue": "the venue",
+      "get_hall_times": "hall times",
+      "get_team_staff": "the coaches",
       "fallback": "club data"
     }
   },

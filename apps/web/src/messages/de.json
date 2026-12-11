@@ -1729,10 +1729,13 @@
       "failed": "{what} konnte nicht gelesen werden"
     },
     "tools": {
-      "get_standings": "Tabellen",
-      "get_dashboard": "die Vereinsübersicht",
+      "get_standings": "die Tabelle",
       "find_matches": "Spiele",
       "get_record": "die Bilanz",
+      "get_team_form": "die Form",
+      "get_venue": "die Halle",
+      "get_hall_times": "Hallenzeiten",
+      "get_team_staff": "das Trainerteam",
       "fallback": "Vereinsdaten"
     }
   },

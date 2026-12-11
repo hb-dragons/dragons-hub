@@ -18,8 +18,8 @@ describe("toolChip", () => {
   });
 
   it("maps an errored tool part to error", () => {
-    expect(toolChip({ type: "tool-get_dashboard", state: "output-error" })).toEqual({
-      toolKey: "get_dashboard",
+    expect(toolChip({ type: "tool-get_venue", state: "output-error" })).toEqual({
+      toolKey: "get_venue",
       status: "error",
     });
   });

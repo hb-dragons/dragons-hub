@@ -11,7 +11,7 @@ const messages = {
     copied: "Copied",
     regenerate: "Regenerate",
     activity: { checking: "Checking {what}…", checked: "Checked {what}", failed: "Couldn't read {what}" },
-    tools: { get_standings: "standings", get_dashboard: "the club overview", find_matches: "fixtures", fallback: "club data" },
+    tools: { get_standings: "standings", find_matches: "fixtures", fallback: "club data" },
   },
 };
 function wrap(ui: React.ReactNode) {

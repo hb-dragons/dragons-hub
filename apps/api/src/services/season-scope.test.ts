@@ -8,7 +8,7 @@ vi.mock("./admin/season.service", () => ({
 
 // --- Imports (after mocks) ---
 
-import { withActiveSeason } from "./season-scope";
+import { NO_SEASON, activeSeasonIdOrNone, withActiveSeason } from "./season-scope";
 import { getActiveSeasonId } from "./admin/season.service";
 
 const mockGetActiveSeasonId = vi.mocked(getActiveSeasonId);
@@ -32,5 +32,14 @@ describe("withActiveSeason", () => {
     const result = await withActiveSeason(async (_seasonId) => ["should not be returned"], [] as string[]);
 
     expect(result).toEqual([]);
+  });
+});
+
+describe("activeSeasonIdOrNone", () => {
+  it("is the active season id, or NO_SEASON without one", async () => {
+    mockGetActiveSeasonId.mockResolvedValueOnce(42).mockResolvedValueOnce(null);
+
+    expect(await activeSeasonIdOrNone()).toBe(42);
+    expect(await activeSeasonIdOrNone()).toBe(NO_SEASON);
   });
 });
