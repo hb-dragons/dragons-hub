@@ -231,7 +231,11 @@ while True:
                         response = frame.body
                         should_post = frame.should_post
 
-                        if frame.panel is not None:
+                        if frame.panel == panel_pipeline.INCOMPLETE:
+                            # Part of a frame: wait for the next read. Neither a
+                            # recognised panel nor a failed attempt.
+                            pass
+                        elif frame.panel is not None:
                             RetryCount = 0
                         else:
                             # if not known format found, then retry as long there are retries left, otherwise change baudrate

@@ -29,6 +29,13 @@ SWISSTIMING_END = b'03'
 # Serial reads are this many bytes at a time in the Panel2Net loop.
 READ_SIZE = 128
 
+# FrameResult.panel for a read that holds no complete frame yet. The buffer is
+# kept and the next read is appended to it.
+INCOMPLETE = 'incomplete'
+# How many hex characters may pile up without forming a frame before the stream
+# counts as unrecognised: 1024 serial bytes, about 17 frames of the 452 M.
+MAX_PENDING_CHARS = 2048
+
 # Most hex characters one POST may carry. The ingest route rejects bodies over
 # 8 KiB; 6000 characters is 3000 serial bytes, about 1.5 s of panel output.
 MAX_UPLOAD_CHARS = 6000
@@ -41,7 +48,8 @@ FAIL_BACKOFF_SECONDS = 5
 class FrameResult:
     """Outcome of classifying one serial read.
 
-    panel          name of the recognised panel, or None when nothing matched
+    panel          name of the recognised panel, INCOMPLETE while a frame is
+                   still arriving, or None when nothing matched
     body           the POST body, b'' when there is nothing to send
     remainder_hex  hex text carried over to the front of the next read
     should_post    whether this frame is ours to forward to the API
@@ -152,8 +160,18 @@ def classify(response, remainder_hex=b''):
             False,
         )
 
-    # Nothing recognised: the caller retries and then walks the baudrate. Drop
-    # the remainder so a half-decoded stream cannot poison the next read.
+    # No complete frame in the buffer. Most of the time that only means a read
+    # boundary fell inside a frame: the panel sends one frame every 100 ms and
+    # the read times out after 100 ms, so reads and frames drift across each
+    # other all the time. Keep what we have and wait for the rest. Treating this
+    # as "not recognised" threw both halves of the frame away and, four reads in
+    # a row, sent the caller walking through every baudrate.
+    if len(response_hex) <= MAX_PENDING_CHARS:
+        return FrameResult(INCOMPLETE, b'', response_hex, False)
+
+    # Still nothing after MAX_PENDING_CHARS: the caller retries and then walks
+    # the baudrate. Drop the remainder so a half-decoded stream cannot poison
+    # the next read.
     return FrameResult(None, b'', b'', False)
 
 

@@ -75,17 +75,73 @@ def test_remainder_carries_a_split_frame_into_the_next_read():
     assert [binascii.unhexlify(b) for b in bodies] == [first, second]
 
 
+# The panel sends one ~60-byte frame every 100 ms, and the serial read times
+# out after 100 ms, so a read boundary regularly lands inside a frame. A read
+# holding only the head or only the tail of a frame used to count as "panel not
+# recognised": both halves were thrown away, and four in a row sent the reader
+# walking through every baudrate, a blackout of 2.5 to 10 s. On 2026-12-11 that
+# happened 103 times in 12 minutes.
+
+def test_a_read_with_only_the_head_of_a_frame_waits_for_the_rest():
+    head = bytes.fromhex('00f8e178fcc30020f6fb') + b'\x9f' * 10
+    tail = b'\x9f' * 10 + b'\xe5'
+
+    first = panel_pipeline.classify(head)
+    assert first.panel == panel_pipeline.INCOMPLETE
+    assert first.body == b''
+    assert first.should_post is False
+
+    second = panel_pipeline.classify(tail, first.remainder_hex)
+    assert second.panel == 'stramatel-segment'
+    assert binascii.unhexlify(second.body) == head + tail
+
+
+def test_a_read_with_only_the_tail_of_a_frame_does_not_count_against_the_panel():
+    # The reader starts mid-frame after every open or flush.
+    tail = b'\x9f' * 10 + b'\xe5'
+    frame = bytes.fromhex('00f8e178fcc30020f6fb') + b'\x9d' * 20 + b'\xe5'
+
+    first = panel_pipeline.classify(tail)
+    assert first.panel == panel_pipeline.INCOMPLETE
+
+    second = panel_pipeline.classify(frame, first.remainder_hex)
+    assert second.panel == 'stramatel-segment'
+    # The headless tail is dropped; the whole frame goes out.
+    assert binascii.unhexlify(second.body) == frame
+
+
+@pytest.mark.parametrize('chunk_size', [7, 20, 37, 59, 60, 61, 128])
+def test_no_frame_is_lost_wherever_the_read_boundaries_fall(capture, chunk_size):
+    sent = binascii.unhexlify(b''.join(panel_pipeline.replay(capture, chunk_size)))
+    assert sent.count(SC24_SIGNATURE) == capture.count(SC24_SIGNATURE)
+
+
+def test_a_stream_that_never_forms_a_frame_is_still_unrecognised():
+    # Wrong baudrate: bytes keep coming and never match. Waiting is bounded, so
+    # the reader can still fall back to walking the baudrate.
+    remainder = b''
+    panels = []
+    for _ in range(40):
+        result = panel_pipeline.classify(b'\x01\x02\x03\x04' * 16, remainder)
+        remainder = result.remainder_hex
+        panels.append(result.panel)
+    assert None in panels
+    assert len(remainder) <= panel_pipeline.MAX_PENDING_CHARS
+
+
 def test_legacy_stramatel_branch_needs_a_terminator():
     # 'F83320' present, no '0D' anywhere in the hex text: rfind returns -1, and
     # -1 is truthy, so a bare `rfind(...)` guard let this through.
     result = panel_pipeline.classify(bytes.fromhex('f83320ffff'))
-    assert result.panel is None
+    # No terminator yet: not a frame of this panel, just an unfinished read.
+    assert result.panel == panel_pipeline.INCOMPLETE
     assert result.should_post is False
 
 
 def test_swisstiming_branch_needs_a_terminator():
     result = panel_pipeline.classify(bytes.fromhex('0254ffff'))
-    assert result.panel is None
+    # No terminator yet: not a frame of this panel, just an unfinished read.
+    assert result.panel == panel_pipeline.INCOMPLETE
 
 
 def test_legacy_stramatel_branch_posts_hex_not_raw_bytes():
@@ -108,7 +164,8 @@ def test_segment_branch_posts_the_frame_as_hex():
 
 
 def test_unrecognised_panel_drops_the_remainder():
-    result = panel_pipeline.classify(b'\x01\x02\x03\x04' * 8)
+    garbage = b'\x01\x02\x03\x04' * (panel_pipeline.MAX_PENDING_CHARS // 8 + 1)
+    result = panel_pipeline.classify(garbage)
     assert result.panel is None
     assert result.should_post is False
     assert result.body == b''
