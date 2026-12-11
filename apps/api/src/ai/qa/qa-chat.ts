@@ -1,10 +1,16 @@
-import { streamText, stepCountIs, convertToModelMessages } from "ai";
+import { streamText, stepCountIs, convertToModelMessages, createUIMessageStreamResponse } from "ai";
 import type { UIMessage } from "ai";
 import { chatbotModel } from "../../config/ai";
 import { toAiSdkTools } from "../tool-kit";
 import { qaTools } from "./qa-tools";
 import { buildClubQaSystemPrompt } from "./qa-system-prompt";
 import { loadQaPromptContext, type QaUser } from "./qa-context";
+import {
+  UNANSWERED_TOOL_NAME,
+  hideToolChunks,
+  logChatbotTurn,
+  reportUnansweredTool,
+} from "./qa-turn-log";
 
 /**
  * Tool-calling steps one Q&A turn may take. Exported because
@@ -25,8 +31,14 @@ export async function streamClubQaChat(opts: {
     model: chatbotModel(),
     system: buildClubQaSystemPrompt({ locale: opts.locale, now: opts.now, context }),
     messages: await convertToModelMessages(opts.messages),
-    tools: toAiSdkTools(qaTools),
+    // `reportUnansweredTool` stays out of `qaTools`: that list is what clients
+    // render and what the part budget counts, and this tool reaches neither.
+    tools: toAiSdkTools([...qaTools, reportUnansweredTool]),
     stopWhen: stepCountIs(QA_STEP_BUDGET),
+    onFinish: ({ steps }) =>
+      logChatbotTurn({ messages: opts.messages, steps, locale: opts.locale }),
   });
-  return result.toUIMessageStreamResponse();
+  return createUIMessageStreamResponse({
+    stream: hideToolChunks(result.toUIMessageStream(), UNANSWERED_TOOL_NAME),
+  });
 }

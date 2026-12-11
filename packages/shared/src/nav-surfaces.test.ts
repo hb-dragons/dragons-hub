@@ -73,3 +73,15 @@ describe("seasons surface", () => {
     }
   });
 });
+
+describe("assistant surface", () => {
+  it("is offered to admins", () => {
+    expect(visibleSurfaces(admin).map((s) => s.id)).toContain("assistant");
+  });
+
+  it("is hidden from roles that cannot write settings", () => {
+    for (const user of [venue, teamManager, coach, refereePlain, member]) {
+      expect(visibleSurfaces(user).map((s) => s.id)).not.toContain("assistant");
+    }
+  });
+});

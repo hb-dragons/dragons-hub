@@ -32,6 +32,12 @@ describe("buildClubQaSystemPrompt", () => {
     expect(p).toMatch(/last sync/i);
   });
 
+  it("asks the model to report a club question it cannot answer, but not an off-topic one", () => {
+    const p = buildClubQaSystemPrompt({});
+    expect(p).toMatch(/cannot be answered[^\n]*call report_unanswered once/);
+    expect(p).toMatch(/Do not call it for off-topic questions/);
+  });
+
   it("tells the model to answer in the user's language (German default)", () => {
     expect(buildClubQaSystemPrompt({})).toMatch(/German/);
     expect(buildClubQaSystemPrompt({ locale: "en" })).toMatch(/user's language|locale "en"/i);

@@ -35,7 +35,8 @@ export type SurfaceLabelKey =
   | "nav.sync"
   | "nav.seasons"
   | "nav.settings"
-  | "nav.users";
+  | "nav.users"
+  | "nav.assistant";
 
 /** Surfaces that deliberately have no web nav entry, with the reason. */
 export const WEB_ONLY_EXEMPT_SURFACES: Record<string, string> = {
@@ -70,4 +71,5 @@ export const SURFACE_META: Record<string, { href: string; labelKey: SurfaceLabel
   seasons: { href: "/admin/seasons", labelKey: "nav.seasons" },
   settings: { href: "/admin/settings", labelKey: "nav.settings" },
   users: { href: "/admin/users", labelKey: "nav.users" },
+  assistant: { href: "/admin/assistant", labelKey: "nav.assistant" },
 };

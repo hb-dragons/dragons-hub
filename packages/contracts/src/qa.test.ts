@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { qaChatBodySchema } from "./qa";
+import { qaChatBodySchema, chatbotUnansweredQuerySchema } from "./qa";
 
 const message = (text = "Wann spielt die U18?") => ({
   id: "1",
@@ -82,5 +82,21 @@ describe("qaChatBodySchema", () => {
 
   it("rejects a missing messages field", () => {
     expect(qaChatBodySchema.safeParse({ locale: "de" }).success).toBe(false);
+  });
+});
+
+describe("chatbotUnansweredQuerySchema", () => {
+  it("defaults to the first page of 50", () => {
+    expect(chatbotUnansweredQuerySchema.parse({})).toEqual({ limit: 50, offset: 0 });
+  });
+
+  it("coerces query-string numbers", () => {
+    expect(chatbotUnansweredQuerySchema.parse({ limit: "20", offset: "40" })).toEqual({ limit: 20, offset: 40 });
+  });
+
+  it("rejects a page size outside 1-100 and a negative offset", () => {
+    expect(chatbotUnansweredQuerySchema.safeParse({ limit: "0" }).success).toBe(false);
+    expect(chatbotUnansweredQuerySchema.safeParse({ limit: "101" }).success).toBe(false);
+    expect(chatbotUnansweredQuerySchema.safeParse({ offset: "-1" }).success).toBe(false);
   });
 });

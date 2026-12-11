@@ -64,3 +64,5 @@ export { standingsEndpoints } from "./standings";
 export { userEndpoints } from "./user";
 
 export { seasonsEndpoints } from "./seasons";
+
+export { assistantEndpoints } from "./assistant";

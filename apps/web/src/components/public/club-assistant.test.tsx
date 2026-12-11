@@ -50,7 +50,7 @@ describe("ClubAssistant", () => {
     sendMessage.mockReset();
     sessionMock.mockReturnValue({ data: { user: { id: "u1" } } });
     // Most flows start past the AI notice (#236); the notice test clears this.
-    window.localStorage.setItem("assistant_ai_notice_ack", "1");
+    window.localStorage.setItem("assistant_ai_notice_ack_v2", "1");
   });
 
   it("renders the trigger for a logged-in member", () => {

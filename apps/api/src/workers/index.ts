@@ -8,6 +8,7 @@ import { outboxPollWorker } from "./outbox-poll.worker";
 import { syncQueue, digestQueue, domainEventsQueue, refereeRemindersQueue, pushReceiptQueue, taskRemindersQueue, outboxPollQueue, clearRepeatables } from "./queues";
 import { initializeScheduledJobs, initTaskReminders, triggerRefereeGamesSync } from "../services/sync-jobs.service";
 import { seedRefereeNotificationConfig } from "../services/notifications/seed-referee-watch-rule";
+import { cleanupOldChatbotTurns } from "../services/assistant/chatbot-turn.service";
 import { getDb } from "../config/database";
 import { env } from "../config/env";
 import { logger } from "../config/logger";
@@ -92,6 +93,15 @@ export async function initializeWorkers() {
     }
   } catch (error) {
     logger.warn({ err: error }, "Failed to cleanup old probetraining submissions");
+  }
+
+  try {
+    const cleaned = await cleanupOldChatbotTurns(env.CHATBOT_TURN_RETENTION_DAYS);
+    if (cleaned > 0) {
+      logger.info({ count: cleaned }, "Cleaned up old chatbot turns");
+    }
+  } catch (error) {
+    logger.warn({ err: error }, "Failed to cleanup old chatbot turns");
   }
 
   await initializeScheduledJobs();

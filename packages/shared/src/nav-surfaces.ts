@@ -44,6 +44,8 @@ export const SURFACES: readonly Surface[] = [
   { id: "seasons", group: "system", visible: (u) => can(u, "settings", "update") },
   { id: "settings", group: "system", visible: (u) => can(u, "settings", "view") },
   { id: "users", group: "system", visible: (u) => can(u, "settings", "update") },
+  // The unanswered-questions backlog is member input behind settings:update.
+  { id: "assistant", group: "system", visible: (u) => can(u, "settings", "update") },
 ];
 
 export function visibleSurfaces(user: GateUser): Surface[] {

@@ -25,6 +25,7 @@ import {
   standingsEndpoints,
   userEndpoints,
   seasonsEndpoints,
+  assistantEndpoints,
 } from "./endpoints";
 
 export function createApi(client: ApiClient) {
@@ -54,6 +55,7 @@ export function createApi(client: ApiClient) {
     standings: standingsEndpoints(client),
     users: userEndpoints(client),
     seasons: seasonsEndpoints(client),
+    assistant: assistantEndpoints(client),
   };
 }
 

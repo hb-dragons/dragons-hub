@@ -31,4 +31,5 @@ export * from "./referee-games";
 export * from "./scoreboard";
 export * from "./broadcast-configs";
 export * from "./probetraining-submissions";
+export * from "./chatbot-turns";
 export * from "./account-closure-requests";

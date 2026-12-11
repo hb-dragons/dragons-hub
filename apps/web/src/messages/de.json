@@ -30,7 +30,8 @@
     "pushTest": "Push-Test",
     "groupSystem": "System",
     "broadcast": "Übertragung",
-    "staffPeople": "Staff"
+    "staffPeople": "Staff",
+    "assistant": "KI-Assistent"
   },
   "dashboard": {
     "title": "Kommandozentrale",
@@ -1700,7 +1701,7 @@
     "hint": "Antworten erzeugt Google Gemini – sie können Fehler enthalten.",
     "notice": {
       "title": "Du chattest mit einer KI",
-      "body": "Die Antworten erzeugt Googles Gemini-Modell aus den Vereinsdaten. Sie können falsch sein – prüfe Spieltermine im Zweifel im offiziellen Spielplan. Gib keine personenbezogenen Daten anderer Personen ein.",
+      "body": "Die Antworten erzeugt Googles Gemini-Modell aus den Vereinsdaten. Sie können falsch sein – prüfe Spieltermine im Zweifel im offiziellen Spielplan. Gib keine personenbezogenen Daten anderer Personen ein. Deine Fragen speichern wir ohne Bezug zu deinem Konto 90 Tage lang, um den Assistenten zu verbessern.",
       "acknowledge": "Verstanden"
     },
     "description": "Frag nach Spielen, Tabellen und letzten Ergebnissen.",
@@ -1894,5 +1895,20 @@
     "closedWithNote": "Geschlossen: {note}",
     "gapEarly": "{minutes} Min. zu früh",
     "gapLate": "{minutes} Min. zu spät"
+  },
+  "assistantAdmin": {
+    "title": "KI-Assistent",
+    "subtitle": "Fragen, die der Assistent nicht beantworten konnte. Daraus entstehen neue Wissenseinträge.",
+    "listTitle": "Unbeantwortete Fragen",
+    "empty": "Bisher gibt es keine unbeantworteten Fragen.",
+    "range": "{from}–{to} von {total}",
+    "columns": {
+      "asked": "Gefragt am",
+      "question": "Frage",
+      "tools": "Abgefragte Daten"
+    },
+    "noTools": "keine",
+    "previous": "Zurück",
+    "next": "Weiter"
   }
 }
