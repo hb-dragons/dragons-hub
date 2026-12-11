@@ -7,6 +7,7 @@ export interface BroadcastMatchTeam {
   abbr: string;       // homeAbbr / guestAbbr or derived fallback
   color: string;      // homeColorOverride / guestColorOverride or team.badgeColor
   clubId: number;     // for /assets/clubs/<clubId>.webp
+  isOwnClub: boolean; // our own club's team; the overlay shows it as "Dragons"
 }
 
 export interface BroadcastMatch {

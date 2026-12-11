@@ -297,4 +297,18 @@ it("loadJoinedMatch falls back to default colors when teams have none", async ()
     expect(updated.homeColorOverride).toBe("#aabbcc"); // preserved
     expect(updated.matchId).toBe(matchId); // preserved
   });
+
+  it("marks which side is our own club's team", async () => {
+    const { matchId } = await seed();
+    const match = await loadJoinedMatch({
+      matchId,
+      homeAbbr: null,
+      guestAbbr: null,
+      homeColorOverride: null,
+      guestColorOverride: null,
+    });
+    // The overlay shows the own-club side as "Dragons" off this flag.
+    expect(match!.home.isOwnClub).toBe(true);
+    expect(match!.guest.isOwnClub).toBe(false);
+  });
 });

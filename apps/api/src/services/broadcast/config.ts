@@ -198,12 +198,14 @@ export async function loadJoinedMatch(
     abbr: inputs.homeAbbr ?? deriveAbbr(home),
     color: inputs.homeColorOverride ?? homeEntry?.badgeColor ?? DEFAULT_HOME_COLOR,
     clubId: home.clubId,
+    isOwnClub: home.isOwnClub === true,
   };
   const guestTeam: BroadcastMatchTeam = {
     name: guestEntry?.customName ?? guest.name,
     abbr: inputs.guestAbbr ?? deriveAbbr(guest),
     color: inputs.guestColorOverride ?? guestEntry?.badgeColor ?? DEFAULT_GUEST_COLOR,
     clubId: guest.clubId,
+    isOwnClub: guest.isOwnClub === true,
   };
 
   return {

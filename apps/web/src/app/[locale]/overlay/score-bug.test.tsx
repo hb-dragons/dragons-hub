@@ -20,8 +20,8 @@ const match: BroadcastMatch = {
   kickoffDate: "2026-05-02",
   kickoffTime: "19:30:00",
   league: { id: 1, name: "Liga" },
-  home: { name: "Dragons", abbr: "DRA", color: "#cc0000", clubId: 42 },
-  guest: { name: "Visitors", abbr: "VIS", color: "#0033cc", clubId: 99 },
+  home: { name: "Dragons", abbr: "DRA", color: "#cc0000", clubId: 42, isOwnClub: true },
+  guest: { name: "Visitors", abbr: "VIS", color: "#0033cc", clubId: 99, isOwnClub: false },
 };
 
 function snapshot(overrides: Partial<PublicLiveSnapshot> = {}): PublicLiveSnapshot {
