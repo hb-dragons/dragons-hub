@@ -19,10 +19,7 @@ function anchorFrom(state: BroadcastState | null): ClockAnchor | null {
   return {
     clockMs: s.clockMs,
     clockText: s.clockText,
-    shotClock: s.shotClock,
-    shotClockText: s.shotClockText,
     clockRunning: s.clockRunning,
-    timeoutActive: s.timeoutActive,
     anchorAt: performance.now(),
   };
 }
@@ -84,15 +81,11 @@ export function OverlayClient({ deviceId, initial }: Props) {
 
   if (state.phase === "live" && state.match && state.scoreboard) {
     const anchor = anchorRef.current;
-    const interp = anchor ? interpolate(anchor, now) : null;
+    // Only the game clock advances locally; the shot clock is the server's.
+    const clockText = anchor ? interpolate(anchor, now) : null;
     const stale = shouldDim(state.stale, anchor, now);
-    const scoreboard = interp
-      ? {
-          ...state.scoreboard,
-          clockText: interp.clockText,
-          shotClockText: interp.shotClockText,
-        }
-      : state.scoreboard;
+    const scoreboard =
+      clockText !== null ? { ...state.scoreboard, clockText } : state.scoreboard;
     return <ScoreBug match={state.match} scoreboard={scoreboard} stale={stale} />;
   }
   return null;

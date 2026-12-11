@@ -137,7 +137,7 @@ adminBroadcastRoutes.get(
   requireAnyRole("admin"),
   validator("query", broadcastMatchesQuerySchema, validationHook),
   describeRoute({
-    description: "Own-club matches available for broadcast binding",
+    description: "Upcoming own-club home games available for broadcast binding",
     tags: ["Broadcast"],
     responses: { 200: { description: "List of matches" } },
   }),

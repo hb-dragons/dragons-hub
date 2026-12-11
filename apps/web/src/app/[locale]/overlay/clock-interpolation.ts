@@ -1,10 +1,16 @@
 /**
- * Client-side clock interpolation for the broadcast overlay. The server now
- * sends a broadcast event only on a real change, so the overlay advances the
- * game + shot clock locally between events, re-anchoring on each event. Both
- * clocks are driven off the reliable `clockRunning` flag (the per-frame
- * shotClockRunning flag is best-effort and ignored). Pure + framework-free so
- * it is unit-testable in the node/happy-dom suite.
+ * Client-side game-clock interpolation for the broadcast overlay and the site
+ * board. The server sends an event on every displayed change, which includes
+ * each whole second of the game clock, so the anchor is refreshed about once a
+ * second while the clock runs. Between anchors the game clock advances locally:
+ * that keeps the sub-minute tenths moving and rides out a late event.
+ *
+ * The shot clock is NOT interpolated. It has its own start/stop state (held at
+ * 24 after a basket while the game clock runs, for one) that the panel does not
+ * report reliably, so counting it down locally showed values the panel never
+ * had. Every shot-clock change arrives as an event; render the server text.
+ *
+ * Pure + framework-free so it is unit-testable in the node/happy-dom suite.
  */
 
 /** Freeze + dim after this long without an event (matches the server stale window). */
@@ -13,10 +19,7 @@ export const STALE_MS = 30_000;
 export interface ClockAnchor {
   clockMs: number | null;
   clockText: string; // server value, used as the fallback when not interpolating
-  shotClock: number | null;
-  shotClockText: string; // server value, used as the fallback
   clockRunning: boolean;
-  timeoutActive: boolean;
   anchorAt: number; // performance.now() captured at SSE receipt
 }
 
@@ -33,15 +36,6 @@ export function formatGameClock(ms: number): string {
   return `${Math.floor(tenths / 10)}.${tenths % 10}`;
 }
 
-/** ">=5" whole seconds (ceil); "S.t" tenths under 5; "0" at expiry. */
-export function formatShotClock(value: number): string {
-  const v = Math.max(0, value);
-  if (v >= 5) return String(Math.ceil(v));
-  const tenths = Math.floor(v * 10);
-  if (tenths <= 0) return "0";
-  return `${Math.floor(tenths / 10)}.${tenths % 10}`;
-}
-
 export function isStale(anchor: ClockAnchor, now: number): boolean {
   return now - anchor.anchorAt > STALE_MS;
 }
@@ -49,8 +43,7 @@ export function isStale(anchor: ClockAnchor, now: number): boolean {
 /**
  * Whether the overlay should dim. The server's own `stale` flag always applies.
  * Client-side staleness only applies while the clock is RUNNING: a running clock
- * resets the shot clock at least every 24s, so >30s of silence means a dead
- * feed. A stopped clock (timeout, quarter break) is expected to be silent and
+ * produces an event every second, so >30s of silence means a dead feed. A stopped clock (timeout, quarter break) is expected to be silent and
  * must not dim.
  */
 export function shouldDim(
@@ -64,21 +57,9 @@ export function shouldDim(
   );
 }
 
-export function interpolate(
-  anchor: ClockAnchor,
-  now: number,
-): { clockText: string; shotClockText: string } {
-  const elapsed = Math.max(0, (now - anchor.anchorAt) / 1000); // seconds
-
-  let clockText = anchor.clockText;
-  if (anchor.clockRunning && anchor.clockMs != null) {
-    clockText = formatGameClock(anchor.clockMs - elapsed * 1000);
-  }
-
-  let shotClockText = anchor.shotClockText;
-  if (anchor.clockRunning && !anchor.timeoutActive && anchor.shotClock != null) {
-    shotClockText = formatShotClock(anchor.shotClock - elapsed);
-  }
-
-  return { clockText, shotClockText };
+/** The game-clock text to show at `now` for the given anchor. */
+export function interpolate(anchor: ClockAnchor, now: number): string {
+  if (!anchor.clockRunning || anchor.clockMs == null) return anchor.clockText;
+  const elapsedMs = Math.max(0, now - anchor.anchorAt);
+  return formatGameClock(anchor.clockMs - elapsedMs);
 }

@@ -1,7 +1,23 @@
 /**
- * The fields that, when they change, the overlay must see immediately. A plain
- * countdown decrement of either clock is NOT relevant — the overlay
- * interpolates those locally. See the overlay clock-interpolation design.
+ * The fields that, when they change, the overlay and the site board must see.
+ *
+ * Every displayed change is relevant, clock ticks included. An earlier version
+ * suppressed plain countdown ticks and let the clients interpolate from the
+ * last discrete event alone. That left two defects, both seen in the
+ * 2026-09-06 live test:
+ *
+ * - Nothing ever resynced a client. Whatever error the anchor carried (upload
+ *   lag, whole-second rounding) stayed on screen until the next score or
+ *   whistle.
+ * - The shot clock was counted down off the game clock's running flag. A shot
+ *   clock held at 24 after a basket, while the game clock keeps running, ran
+ *   down on screen anyway and then stayed wrong by the length of the hold.
+ *
+ * The cost is small: one event per game-clock second, one per shot-clock
+ * second, and tenths only inside the last 5 s of a possession. What is still
+ * not relevant is a frame that changes nothing on screen (the panel repeats its
+ * state about 30 times a second) and the game clock's sub-minute tenths, which
+ * the clients interpolate between the whole-second anchors.
  */
 export interface BroadcastChangeFields {
   scoreHome: number;
@@ -39,28 +55,17 @@ export function broadcastRelevantChange(
   if (!prev) return true;
   if (DISCRETE_KEYS.some((k) => prev[k] !== next[k])) return true;
 
-  // Shot clock: a reset is an increase; on/off is a null toggle. Decrements are
-  // interpolated, so they are not relevant.
+  // Shot clock: any change, in either direction, plus the on/off null toggle.
   if ((prev.shotClock == null) !== (next.shotClock == null)) return true;
   if (
     prev.shotClock != null &&
     next.shotClock != null &&
-    next.shotClock > prev.shotClock + SHOT_EPS
+    Math.abs(next.shotClock - prev.shotClock) > SHOT_EPS
   ) {
     return true;
   }
 
-  // Game clock: a referee correction or period reset is an increase or a null
-  // toggle. Decrements are interpolated. clockSeconds is whole integer seconds
-  // (the decoder floors it), so no epsilon is needed here.
-  if ((prev.clockSeconds == null) !== (next.clockSeconds == null)) return true;
-  if (
-    prev.clockSeconds != null &&
-    next.clockSeconds != null &&
-    next.clockSeconds > prev.clockSeconds
-  ) {
-    return true;
-  }
-
-  return false;
+  // Game clock: each whole second (clockSeconds is floored by the decoder, so
+  // no epsilon), which also covers a referee correction or period reset.
+  return prev.clockSeconds !== next.clockSeconds;
 }

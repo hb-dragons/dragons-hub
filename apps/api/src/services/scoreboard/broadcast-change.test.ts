@@ -50,8 +50,23 @@ describe("broadcastRelevantChange", () => {
     expect(broadcastRelevantChange(base({ clockSeconds: 290 }), base({ clockSeconds: 300 }))).toBe(true);
   });
 
-  it("is false on a plain countdown of either clock", () => {
-    expect(broadcastRelevantChange(base({ clockSeconds: 300, shotClock: 18 }), base({ clockSeconds: 299, shotClock: 17 }))).toBe(false);
-    expect(broadcastRelevantChange(base({ shotClock: 4.7 }), base({ shotClock: 4.6 }))).toBe(false);
+  // A countdown tick used to be suppressed and left to client interpolation.
+  // That made every anchor error permanent until the next score or whistle, and
+  // it could not express a shot clock held at 24 while the game clock runs.
+  it("is true on each whole-second tick of the game clock (resync)", () => {
+    expect(broadcastRelevantChange(base({ clockSeconds: 300 }), base({ clockSeconds: 299 }))).toBe(true);
+  });
+
+  it("is true on each shot-clock tick, whole seconds and tenths", () => {
+    expect(broadcastRelevantChange(base({ shotClock: 18 }), base({ shotClock: 17 }))).toBe(true);
+    expect(broadcastRelevantChange(base({ shotClock: 4.7 }), base({ shotClock: 4.6 }))).toBe(true);
+  });
+
+  it("is false when the shot clock differs only by float noise", () => {
+    expect(broadcastRelevantChange(base({ shotClock: 4.7 }), base({ shotClock: 4.7000001 }))).toBe(false);
+  });
+
+  it("is false while a held shot clock repeats and the game clock second is unchanged", () => {
+    expect(broadcastRelevantChange(base({ shotClock: 24 }), base({ shotClock: 24 }))).toBe(false);
   });
 });

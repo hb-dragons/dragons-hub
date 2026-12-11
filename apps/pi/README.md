@@ -137,8 +137,11 @@ carried by the very connection such a change can drop.
 ## Layout
 
 - `Panel2Net.py` — the service: serial port, retry/baudrate walk, HTTP POST.
+  Two threads: the main one reads the serial port and never touches the
+  network; the `uploader` thread sends whatever the reader has queued.
 - `panel_pipeline.py` — the pure transformation from serial bytes to POST body
-  and headers. No I/O, so it is testable; `Panel2Net.py` calls it per read.
+  and headers, plus the reader-to-uploader hand-over (`UploadQueue`,
+  `upload_once`). No I/O, so it is testable; `Panel2Net.py` calls it per read.
 - `scripts/replay-pipeline.py` — prints the bodies a capture would produce.
 - `setup_network.py` — applies `networks.conf` to NetworkManager. Parsing and
   command building are pure; only `main()` touches the box.

@@ -7,9 +7,15 @@ vi.mock("./pregame-card", () => ({
   PregameCard: () => <div data-testid="pregame">PRE</div>,
 }));
 let lastClockText = "";
+let lastShotClockText = "";
 vi.mock("./score-bug", () => ({
-  ScoreBug: ({ scoreboard }: { scoreboard: { clockText: string } }) => {
+  ScoreBug: ({
+    scoreboard,
+  }: {
+    scoreboard: { clockText: string; shotClockText: string };
+  }) => {
     lastClockText = scoreboard.clockText;
+    lastShotClockText = scoreboard.shotClockText;
     return <div data-testid="bug">{scoreboard.clockText}</div>;
   },
 }));
@@ -137,5 +143,8 @@ describe("OverlayClient", () => {
       await vi.advanceTimersByTimeAsync(100);
     }
     expect(lastClockText).toBe("04:58");
+    // The shot clock can be held while the game clock runs (24 after a basket),
+    // so the overlay never counts it down on its own.
+    expect(lastShotClockText).toBe("18");
   });
 });

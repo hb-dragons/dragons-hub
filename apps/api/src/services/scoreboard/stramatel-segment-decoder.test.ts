@@ -470,6 +470,8 @@ describe("SC24-era framing (variable prefix)", () => {
     frame[5] = 0x20;
     frame[6] = 0xf6;
     frame[7] = 0xfb; // possession
+    frame[14] = 0x9f; // home score units "0" (all-blank scores mark a companion)
+    frame[17] = 0x9f; // guest score units "0"
     frame[29] = 0xe5;
     const snapshot = decodeSegmentBlock(frame)!;
     expect(snapshot).not.toBeNull();
@@ -548,3 +550,72 @@ describe("findShotFrames", () => {
     expect(findShotFrames(buf)).toHaveLength(2);
   });
 });
+
+// Captured 2026-12-11 with timestamps while pressing through a scripted game.
+// The second type-C block of each cycle (the "companion") mirrors the clock's
+// leading digit in its first clock cell as (0xF - digit) << 4 | 0xB: FB blank,
+// EB for 1, CB for 3, BB for 4, AB for 5. The old guard only rejected values
+// above 0xBF, so with a leading 4 or 5 (59.9 to 40.0 at the end of every
+// quarter, and a pregame countdown from 59:59 to 40:00) the companion decoded
+// as a phantom board: period 0, 0-0, timeout active.
+describe("companion block while the clock's leading digit is 4 or 5", () => {
+  it.each([
+    ["sub-minute, 58.4 then running", "segment-clock-tens5-submin.bin", 1],
+    ["pregame countdown from 55:00", "segment-clock-tens5-pregame.bin", 0],
+  ])("never decodes a phantom board (%s)", (_label, name, period) => {
+    const snaps = findSegmentFrames(fixture(name))
+      .map((f) => decodeSegmentBlock(f))
+      .filter((s) => s !== null);
+    expect(snaps.length).toBeGreaterThan(5);
+    for (const s of snaps) {
+      expect(s.timeoutActive).toBe(false);
+      expect(s.period).toBe(period);
+      expect(s.clockSeconds).not.toBeNull();
+      expect(s.clockSeconds!).toBeGreaterThanOrEqual(50);
+    }
+  });
+
+  it("keeps the real score on every decoded frame", () => {
+    const snaps = findSegmentFrames(fixture("segment-clock-tens5-submin.bin"))
+      .map((f) => decodeSegmentBlock(f))
+      .filter((s) => s !== null);
+    expect(new Set(snaps.map((s) => `${s.scoreHome}-${s.scoreGuest}`))).toEqual(
+      new Set(["2-1"]),
+    );
+  });
+
+  it.each([
+    ["4", 0xbb],
+    ["5", 0xab],
+    ["6", 0x9b], // collides with the digit cell for 2
+  ])("rejects a companion whose leading-digit mirror is %s", (_label, mirror) => {
+    const companion = Buffer.from(
+      `00f8e178fcc30020f6fb${mirror.toString(16)}8f97${"bf".repeat(13)}9d9f${"bf".repeat(31)}e5`,
+      "hex",
+    );
+    expect(decodeSegmentBlock(companion)).toBeNull();
+  });
+});
+
+describe("timeout capture (2026-12-11)", () => {
+  it("reads the timeout flag and its running timer from the main block only", () => {
+    const snaps = findSegmentFrames(fixture("segment-timeout-live.bin"))
+      .map((f) => decodeSegmentBlock(f))
+      .filter((s) => s !== null);
+    // Every frame is the same stopped board; only the timeout fields move.
+    for (const s of snaps) {
+      expect(s.clockText).toBe("08:44");
+      expect(s.clockRunning).toBe(false);
+      expect(`${s.scoreHome}-${s.scoreGuest}`).toBe("2-3");
+      expect(s.period).toBe(1);
+    }
+    expect(snaps[0]!.timeoutActive).toBe(false);
+    expect(snaps.at(-1)!.timeoutActive).toBe(true);
+    // The timer counts up from the moment the timeout starts.
+    const timers = snaps.filter((s) => s.timeoutActive).map((s) => Number(s.timeoutDuration));
+    expect(timers[0]).toBe(0);
+    expect(timers.at(-1)).toBeGreaterThanOrEqual(7);
+    expect([...timers].sort((a, b) => a - b)).toEqual(timers);
+  });
+});
+
