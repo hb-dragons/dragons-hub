@@ -278,3 +278,27 @@ export async function getClubRecord(
   }
   return record;
 }
+
+interface TeamForm {
+  /** The latest results, newest first. */
+  last: FoundMatch[];
+  /** The run of equal results ending with the latest one; null before any result. */
+  streak: { result: "W" | "L"; games: number } | null;
+}
+
+const FORM_GAMES = 5;
+/** How far back a streak is counted; a season has fewer games than this. */
+const STREAK_LOOKBACK = 60;
+
+/** A club team's recent results and current streak in the active season. */
+export async function getTeamForm(teamApiId: number, now: Date = new Date()): Promise<TeamForm> {
+  const { games } = await findClubMatches({ teamApiId, status: "played" }, now, STREAK_LOOKBACK);
+  const decided = games.filter((g) => g.result !== null);
+  const first = decided[0]?.result;
+  if (!first) return { last: [], streak: null };
+  const run = decided.findIndex((g) => g.result !== first);
+  return {
+    last: decided.slice(0, FORM_GAMES),
+    streak: { result: first, games: run === -1 ? decided.length : run },
+  };
+}

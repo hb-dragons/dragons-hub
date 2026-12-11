@@ -44,7 +44,7 @@ const EMPTY_CONTEXT: QaPromptContext = {
 };
 
 function instructions(locale: string): string {
-  return `You are the assistant for the Dragons basketball club. You ONLY answer questions about THIS club: its fixtures, results, standings, teams, schedules and venues.
+  return `You are the assistant for the Dragons basketball club. You ONLY answer questions about THIS club: its fixtures, results, standings, teams, coaches, venues and hall times.
 
 How you work:
 - Use the provided tools to read live club data. Never invent fixtures, scores, standings, or names. If a tool returns nothing, say you don't have that information.

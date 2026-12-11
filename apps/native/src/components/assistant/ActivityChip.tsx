@@ -5,7 +5,15 @@ import { toolChip } from "@/lib/assistant/tool-parts";
 import { Icon } from "@/components/ui/Icon";
 import type { UiPart } from "@/lib/assistant/messages";
 
-const KNOWN = new Set(["get_standings", "get_dashboard", "find_matches", "get_record"]);
+const KNOWN = new Set([
+  "find_matches",
+  "get_record",
+  "get_team_form",
+  "get_standings",
+  "get_venue",
+  "get_hall_times",
+  "get_team_staff",
+]);
 
 export function ActivityChip({ part }: { part: UiPart }) {
   const { colors, spacing, radius, textStyles } = useTheme();

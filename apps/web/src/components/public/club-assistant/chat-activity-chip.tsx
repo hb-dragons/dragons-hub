@@ -7,7 +7,15 @@ interface ChatActivityChipProps {
   part: { type: string; state?: string; toolName?: string };
 }
 
-const KNOWN_TOOLS = new Set(["get_standings", "get_dashboard", "find_matches", "get_record"]);
+const KNOWN_TOOLS = new Set([
+  "find_matches",
+  "get_record",
+  "get_team_form",
+  "get_standings",
+  "get_venue",
+  "get_hall_times",
+  "get_team_staff",
+]);
 
 /** A compact "Checking …/✓ Checked …" chip for one tool part. Renders nothing for non-tool parts. */
 export function ChatActivityChip({ part }: ChatActivityChipProps) {

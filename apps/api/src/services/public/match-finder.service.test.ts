@@ -14,7 +14,7 @@ vi.mock("../../config/database", () => ({
 }));
 
 // --- Imports (after mocks) ---
-import { findClubMatches, getClubRecord } from "./match-finder.service";
+import { findClubMatches, getClubRecord, getTeamForm } from "./match-finder.service";
 import { invalidateActiveSeasonCache } from "../admin/season.service";
 import { setupTestDb, resetTestDb, closeTestDb, type TestDbContext } from "../../test/setup-test-db";
 
@@ -354,5 +354,39 @@ describe("getClubRecord", () => {
       pointsFor: 130,
       pointsAgainst: 130,
     });
+  });
+});
+
+describe("getTeamForm", () => {
+  it("gives the last five results newest first and the current streak", async () => {
+    const { leagueId } = await seedClub();
+    const results: [string, [number, number]][] = [
+      ["2025-11-01", [50, 60]], // L
+      ["2025-11-08", [70, 60]], // W
+      ["2025-11-15", [50, 60]], // L
+      ["2025-11-22", [70, 60]], // W
+      ["2025-11-29", [71, 60]], // W
+      ["2025-12-06", [72, 60]], // W
+    ];
+    for (const [date, score] of results) await game({ home: HERREN, guest: RIVAL, date, leagueId, score });
+    await game({ home: U16, guest: RIVAL, date: "2025-12-13", leagueId, score: [10, 90] });
+    await game({ home: HERREN, guest: RIVAL, date: "2026-01-24", leagueId }); // upcoming
+
+    const r = await getTeamForm(HERREN, NOW);
+
+    expect(r.streak).toEqual({ result: "W", games: 3 });
+    expect(r.last.map((g) => [g.date, g.result])).toEqual([
+      ["2025-12-06", "W"],
+      ["2025-11-29", "W"],
+      ["2025-11-22", "W"],
+      ["2025-11-15", "L"],
+      ["2025-11-08", "W"],
+    ]);
+  });
+
+  it("has no streak before the first result", async () => {
+    await seedClub();
+
+    expect(await getTeamForm(HERREN, NOW)).toEqual({ last: [], streak: null });
   });
 });

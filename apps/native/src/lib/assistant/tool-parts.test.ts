@@ -10,7 +10,7 @@ describe("toolChip", () => {
     expect(toolChip({ type: "tool-find_matches", state: "input-available" })?.status).toBe("running");
   });
   it("maps output-error to error", () => {
-    expect(toolChip({ type: "tool-get_dashboard", state: "output-error" })).toEqual({ toolKey: "get_dashboard", status: "error" });
+    expect(toolChip({ type: "tool-get_venue", state: "output-error" })).toEqual({ toolKey: "get_venue", status: "error" });
   });
   it("reads dynamic-tool name", () => {
     expect(toolChip({ type: "dynamic-tool", toolName: "get_standings", state: "output-available" })).toEqual({ toolKey: "get_standings", status: "done" });
