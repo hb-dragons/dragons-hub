@@ -7,11 +7,17 @@ import { getActiveSeason } from "../../services/admin/season.service";
 import { logger } from "../../config/logger";
 import {
   knowledgeForReader,
+  type KnowledgeReader,
   type PromptKnowledge,
 } from "../../services/assistant/knowledge.service";
+import {
+  sensitiveTitlesFor,
+  type SensitiveTitle,
+} from "../../services/assistant/secret-knowledge.service";
 
 /** The fields of the session user the prompt needs. */
 export interface QaUser {
+  id?: string | null;
   name?: string | null;
   role?: string | null;
   personId?: number | null;
@@ -38,6 +44,13 @@ export interface QaPromptContext {
   };
   /** Club knowledge entries this user's audience admits (#434). */
   knowledge: PromptKnowledge[];
+  /**
+   * Titles of the sensitive entries this user may open with get_secret_entry
+   * (#436); empty for a user whose role may not read sensitive values.
+   */
+  sensitiveTitles: SensitiveTitle[];
+  /** The roles and teams the knowledge filters ran on, for the secret-entry tool to re-check. */
+  reader: KnowledgeReader;
 }
 
 /**
@@ -68,7 +81,7 @@ export async function loadQaPromptContext(
       season: null,
       roster: [],
       user: { ...base, teams: [] },
-      knowledge: await loadKnowledge(base.roles, [], now),
+      ...(await loadKnowledge({ roles: base.roles, teamIds: [] }, now)),
     };
   }
 
@@ -115,11 +128,13 @@ export async function loadQaPromptContext(
     season: { name: season.name, startDate: season.startDate, endDate: season.endDate },
     roster: [...roster.values()],
     user: { ...base, teams: userTeams },
-    knowledge: await loadKnowledge(
-      base.roles,
-      rows.filter((r) => roleByEntry.has(r.entryId)).map((r) => r.teamId),
+    ...(await loadKnowledge(
+      {
+        roles: base.roles,
+        teamIds: rows.filter((r) => roleByEntry.has(r.entryId)).map((r) => r.teamId),
+      },
       now,
-    ),
+    )),
   };
 }
 
@@ -128,11 +143,14 @@ export async function loadQaPromptContext(
  * prompt is built: an entry outside the user's audience never reaches the model.
  */
 async function loadKnowledge(
-  roles: RoleName[],
-  teamIds: number[],
+  reader: KnowledgeReader,
   now: Date,
-): Promise<PromptKnowledge[]> {
-  const knowledge = await knowledgeForReader({ roles, teamIds }, todayInClubZone(now));
+): Promise<Pick<QaPromptContext, "knowledge" | "sensitiveTitles" | "reader">> {
+  const today = todayInClubZone(now);
+  const [knowledge, sensitiveTitles] = await Promise.all([
+    knowledgeForReader(reader, today),
+    sensitiveTitlesFor(reader, today),
+  ]);
   const chars = knowledge.reduce((n, k) => n + k.title.length + k.body.length, 0);
   if (chars > KNOWLEDGE_WARN_CHARS) {
     logger.warn(
@@ -140,5 +158,5 @@ async function loadKnowledge(
       "Assistant knowledge inlined into the prompt is past the size threshold; time to move to search",
     );
   }
-  return knowledge;
+  return { knowledge, sensitiveTitles, reader };
 }

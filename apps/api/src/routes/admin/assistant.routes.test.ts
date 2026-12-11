@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   createKnowledgeEntry: vi.fn(),
   updateKnowledgeEntry: vi.fn(),
   deleteKnowledgeEntry: vi.fn(),
+  listSecretAccess: vi.fn(),
   allowed: true,
   gates: [] as unknown[][],
 }));
@@ -28,6 +29,10 @@ vi.mock("../../services/assistant/knowledge.service", () => ({
   createKnowledgeEntry: mocks.createKnowledgeEntry,
   updateKnowledgeEntry: mocks.updateKnowledgeEntry,
   deleteKnowledgeEntry: mocks.deleteKnowledgeEntry,
+}));
+
+vi.mock("../../services/assistant/secret-knowledge.service", () => ({
+  listSecretAccess: mocks.listSecretAccess,
 }));
 
 // --- Imports (after mocks) ---
@@ -121,10 +126,24 @@ describe("knowledge entry routes", () => {
       request("/admin/assistant/knowledge", json("POST", { title: "t", body: "b", category: "c" })),
       request("/admin/assistant/knowledge/3", json("PATCH", { title: "t" })),
       request("/admin/assistant/knowledge/3", { method: "DELETE" }),
+      request("/admin/assistant/knowledge/3/access"),
     ]);
-    expect(responses.map((r) => r.status)).toEqual([403, 403, 403, 403]);
+    expect(responses.map((r) => r.status)).toEqual([403, 403, 403, 403, 403]);
+    expect(mocks.listSecretAccess).not.toHaveBeenCalled();
     expect(mocks.createKnowledgeEntry).not.toHaveBeenCalled();
     expect(mocks.deleteKnowledgeEntry).not.toHaveBeenCalled();
+  });
+
+  it("lists an entry's access trail", async () => {
+    const trail = [{ userId: "u-kim", userName: "Kim", granted: true, createdAt: "2026-12-11T10:00:00.000Z" }];
+    mocks.listSecretAccess.mockResolvedValue(trail);
+
+    const res = await request("/admin/assistant/knowledge/3/access");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(trail);
+    expect(mocks.listSecretAccess).toHaveBeenCalledWith(3);
+    expect((await request("/admin/assistant/knowledge/x/access")).status).toBe(400);
   });
 
   it("lists the entries", async () => {

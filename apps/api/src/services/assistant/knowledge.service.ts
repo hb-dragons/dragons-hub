@@ -19,7 +19,7 @@ import { AppError } from "../../app-error";
 type KnowledgeEntryInput = z.output<typeof knowledgeEntryBodySchema>;
 
 /** One order for the admin list and the prompt, so the two never drift apart. */
-const ENTRY_ORDER = [
+export const ENTRY_ORDER = [
   asc(knowledgeEntries.category),
   asc(knowledgeEntries.title),
   asc(knowledgeEntries.id),
@@ -123,7 +123,7 @@ export async function deleteKnowledgeEntry(id: number): Promise<boolean> {
  * role, one with roles admits a reader holding any of them; an entry with a
  * team admits only that team's staff. Both must hold.
  */
-function audienceCondition(reader: KnowledgeReader): SQL | undefined {
+export function audienceCondition(reader: KnowledgeReader): SQL | undefined {
   // Admins edit every entry, so every audience admits them.
   if (satisfiesRole({ role: reader.roles.join(",") }, "admin")) return undefined;
   const noRoles = sql`cardinality(${knowledgeEntries.audienceRoles}) = 0`;

@@ -1,4 +1,4 @@
-import type { ChatbotUnansweredList, KnowledgeEntry } from "@dragons/shared";
+import type { ChatbotUnansweredList, KnowledgeAccess, KnowledgeEntry } from "@dragons/shared";
 import type {
   ChatbotUnansweredQuery,
   KnowledgeEntryBody,
@@ -31,6 +31,10 @@ export function assistantEndpoints(client: ApiClient) {
 
     deleteKnowledge(id: number): Promise<{ success: true }> {
       return client.delete(`/admin/assistant/knowledge/${id}`);
+    },
+    /** Who read a sensitive entry through the assistant, newest first. */
+    knowledgeAccess(id: number): Promise<KnowledgeAccess[]> {
+      return client.get(`/admin/assistant/knowledge/${id}/access`);
     },
   };
 }

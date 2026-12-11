@@ -1934,7 +1934,7 @@
       "bodyHint": "Markdown. Write it as you would answer the question yourself.",
       "rolesHint": "No role selected means every signed-in member. With roles, only members holding one of them.",
       "teamHint": "A team limits it to that team's coaches and managers this season. Leave it empty for anything players or parents should be told, such as training times.",
-      "sensitiveHint": "Kept out of the assistant's answers for now; delivering sensitive entries through a logged lookup follows separately.",
+      "sensitiveHint": "The assistant names this entry only to coaches, team managers and admins in its audience, and hands out the value through a logged lookup.",
       "saveFailed": "The entry could not be saved.",
       "fields": {
         "title": "Title",
@@ -1944,7 +1944,13 @@
         "team": "Team",
         "validUntil": "Valid until",
         "sensitive": "Sensitive"
-      }
+      },
+      "access": "Reads of {title}",
+      "accessTitle": "Reads of „{title}“",
+      "accessSubtitle": "Every time the assistant was asked for this value, granted or refused. The value itself is not logged.",
+      "accessEmpty": "Nobody has asked the assistant for this entry yet.",
+      "granted": "Granted",
+      "refused": "Refused"
     }
   }
 }

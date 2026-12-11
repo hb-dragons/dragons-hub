@@ -428,6 +428,13 @@
       "when": 1797023565012,
       "tag": "0060_knowledge_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797024144652,
+      "tag": "0061_knowledge_access_log",
+      "breakpoints": true
     }
   ]
 }

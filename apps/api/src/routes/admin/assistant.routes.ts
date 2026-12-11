@@ -15,6 +15,7 @@ import {
   listKnowledgeEntries,
   updateKnowledgeEntry,
 } from "../../services/assistant/knowledge.service";
+import { listSecretAccess } from "../../services/assistant/secret-knowledge.service";
 import type { AppEnv } from "../../types";
 
 const assistantRoutes = new Hono<AppEnv>();
@@ -103,6 +104,18 @@ assistantRoutes.delete(
     (await deleteKnowledgeEntry(c.req.valid("param").id))
       ? c.json({ success: true })
       : c.json(entryNotFound, 404),
+);
+
+assistantRoutes.get(
+  "/assistant/knowledge/:id/access",
+  requirePermission("settings", "update"),
+  validator("param", knowledgeEntryIdParamSchema, validationHook),
+  describeRoute({
+    description: "Who read a sensitive knowledge entry through the assistant, newest first",
+    tags: ["assistant"],
+    responses: { 200: { description: "Success" } },
+  }),
+  async (c) => c.json(await listSecretAccess(c.req.valid("param").id)),
 );
 
 export { assistantRoutes };

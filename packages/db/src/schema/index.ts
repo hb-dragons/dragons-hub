@@ -34,3 +34,4 @@ export * from "./probetraining-submissions";
 export * from "./chatbot-turns";
 export * from "./account-closure-requests";
 export * from "./knowledge-entries";
+export * from "./knowledge-access-log";

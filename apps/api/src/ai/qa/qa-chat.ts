@@ -4,7 +4,10 @@ import { chatbotModel } from "../../config/ai";
 import { toAiSdkTools } from "../tool-kit";
 import { qaToolsFor } from "./qa-tools";
 import { buildClubQaSystemPrompt } from "./qa-system-prompt";
-import { loadQaPromptContext, type QaUser } from "./qa-context";
+import { loadQaPromptContext, type QaPromptContext, type QaUser } from "./qa-context";
+import type { ChatTool } from "../tool-kit";
+import { SECRET_ENTRY_TOOL_NAME, secretEntryTool } from "./qa-secret-entry";
+import { canReadSecrets } from "../../services/assistant/secret-knowledge.service";
 import {
   UNANSWERED_TOOL_NAME,
   hideToolChunks,
@@ -31,15 +34,37 @@ export async function streamClubQaChat(opts: {
     model: chatbotModel(),
     system: buildClubQaSystemPrompt({ locale: opts.locale, now: opts.now, context }),
     messages: await convertToModelMessages(opts.messages),
-    // `reportUnansweredTool` stays out of `qaToolsFor`: that list is what
-    // clients render and what the part budget counts, and this tool reaches
-    // neither.
-    tools: toAiSdkTools([...qaToolsFor(opts.user), reportUnansweredTool]),
+    // `reportUnansweredTool` and the secret-entry tool stay out of `qaToolsFor`:
+    // that list is what clients render and what the part budget counts, and
+    // these reach neither.
+    tools: toAiSdkTools([...qaToolsFor(opts.user), ...serverOnlyTools(opts.user, context, opts.now)]),
     stopWhen: stepCountIs(QA_STEP_BUDGET),
     onFinish: ({ steps }) =>
       logChatbotTurn({ messages: opts.messages, steps, locale: opts.locale }),
   });
   return createUIMessageStreamResponse({
-    stream: hideToolChunks(result.toUIMessageStream(), UNANSWERED_TOOL_NAME),
+    stream: hideToolChunks(result.toUIMessageStream(), [
+      UNANSWERED_TOOL_NAME,
+      SECRET_ENTRY_TOOL_NAME,
+    ]),
   });
+}
+
+/**
+ * Tools the model may call whose chunks never reach the client. The secret
+ * entry tool is offered only to a user whose role may read sensitive values;
+ * everyone else gets neither it nor any sensitive title (#436).
+ */
+function serverOnlyTools(user: QaUser, context: QaPromptContext, now?: Date): ChatTool[] {
+  const tools = [reportUnansweredTool];
+  if (user.id && canReadSecrets(context.reader.roles)) {
+    tools.push(
+      secretEntryTool(
+        context.reader,
+        { userId: user.id, userName: user.name?.trim() || null },
+        now ? () => now : undefined,
+      ),
+    );
+  }
+  return tools;
 }

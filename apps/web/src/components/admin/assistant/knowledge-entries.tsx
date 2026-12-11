@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
-import { BookOpen, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { BookOpen, History, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import type { KnowledgeEntry } from "@dragons/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@dragons/ui/components/card";
 import { Badge } from "@dragons/ui/components/badge";
@@ -31,6 +31,7 @@ import { queries } from "@/lib/swr-queries";
 import { clubDayAnchor } from "@dragons/shared";
 import { useFormatter } from "@/lib/use-formatter";
 import { KnowledgeEntryDialog } from "./knowledge-entry-dialog";
+import { KnowledgeAccessDialog } from "./knowledge-access-dialog";
 
 /**
  * The club knowledge the assistant answers from (#434). Each entry's audience
@@ -48,6 +49,7 @@ export function KnowledgeEntries() {
   // `undefined` = closed, `null` = create, an entry = edit.
   const [editing, setEditing] = useState<KnowledgeEntry | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<KnowledgeEntry | null>(null);
+  const [auditing, setAuditing] = useState<KnowledgeEntry | null>(null);
 
   const entries = data ?? [];
   const teamName = (teamId: number) => {
@@ -125,6 +127,16 @@ export function KnowledgeEntries() {
                       : t("assistantAdmin.knowledge.noExpiry")}
                   </TableCell>
                   <TableCell className="text-right">
+                    {entry.sensitive ? (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={t("assistantAdmin.knowledge.access", { title: entry.title })}
+                        onClick={() => setAuditing(entry)}
+                      >
+                        <History className="size-4" />
+                      </Button>
+                    ) : null}
                     <Button
                       size="icon"
                       variant="ghost"
@@ -160,6 +172,15 @@ export function KnowledgeEntries() {
           }}
           onSaved={async () => {
             await mutate();
+          }}
+        />
+      ) : null}
+
+      {auditing ? (
+        <KnowledgeAccessDialog
+          entry={auditing}
+          onOpenChange={(open) => {
+            if (!open) setAuditing(null);
           }}
         />
       ) : null}

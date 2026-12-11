@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   hideToolChunks: vi.fn((s: unknown) => ({ filtered: s })),
   logChatbotTurn: vi.fn(),
   qaToolsFor: vi.fn((_user: unknown) => [] as unknown[]),
+  secretEntryTool: vi.fn((_reader: unknown, _who: unknown, _now?: () => Date) => ({ name: "get_secret_entry" })),
 }));
 vi.mock("ai", () => ({
   streamText: m.streamText,
@@ -22,6 +23,10 @@ vi.mock("../../config/ai", () => ({ chatbotModel: m.chatbotModel }));
 vi.mock("../tool-kit", () => ({ toAiSdkTools: m.toAiSdkTools }));
 vi.mock("./qa-tools", () => ({ qaToolsFor: m.qaToolsFor }));
 vi.mock("./qa-context", () => ({ loadQaPromptContext: m.loadQaPromptContext }));
+vi.mock("./qa-secret-entry", () => ({
+  SECRET_ENTRY_TOOL_NAME: "get_secret_entry",
+  secretEntryTool: m.secretEntryTool,
+}));
 vi.mock("./qa-turn-log", () => ({
   UNANSWERED_TOOL_NAME: "report_unanswered",
   reportUnansweredTool: { name: "report_unanswered" },
@@ -44,6 +49,8 @@ describe("streamClubQaChat", () => {
         teams: [{ name: "Herren 1", teamApiId: 4711, leagueName: "Oberliga", role: "trainer" }],
       },
       knowledge: [],
+      sensitiveTitles: [],
+      reader: { roles: ["coach"], teamIds: [] },
     });
   });
 
@@ -79,11 +86,51 @@ describe("streamClubQaChat", () => {
     await streamClubQaChat({ messages, user: {}, locale: "en" });
 
     expect(m.toAiSdkTools).toHaveBeenCalledWith([{ name: "report_unanswered" }]);
-    expect(m.hideToolChunks).toHaveBeenCalledWith("ui-stream", "report_unanswered");
+    expect(m.hideToolChunks).toHaveBeenCalledWith("ui-stream", ["report_unanswered", "get_secret_entry"]);
     expect(m.createUIMessageStreamResponse).toHaveBeenCalledWith({ stream: { filtered: "ui-stream" } });
 
     const steps = [{ toolCalls: [{ toolName: "report_unanswered" }] }];
     await m.streamText.mock.calls[0]![0].onFinish({ steps });
     expect(m.logChatbotTurn).toHaveBeenCalledWith({ messages, steps, locale: "en" });
+  });
+
+  it("offers the secret-entry tool to a coach, built from the server's reader and the session user", async () => {
+    m.streamText.mockReturnValue({ toUIMessageStream: () => "ui-stream" });
+    const now = new Date("2026-12-09T12:00:00Z");
+
+    await streamClubQaChat({ messages: [], user: { id: "u-kim", name: " Kim Coach ", role: "coach" }, now });
+
+    expect(m.secretEntryTool).toHaveBeenCalledWith(
+      { roles: ["coach"], teamIds: [] },
+      { userId: "u-kim", userName: "Kim Coach" },
+      expect.any(Function),
+    );
+    expect(m.secretEntryTool.mock.calls[0]![2]!()).toBe(now);
+    expect(m.toAiSdkTools).toHaveBeenCalledWith([{ name: "report_unanswered" }, { name: "get_secret_entry" }]);
+  });
+
+  it("keeps the secret-entry tool from a member without the role, and from a user without an id", async () => {
+    m.streamText.mockReturnValue({ toUIMessageStream: () => "ui-stream" });
+    m.loadQaPromptContext.mockResolvedValueOnce({
+      season: null,
+      roster: [],
+      user: { name: "Mia", roles: [], teams: [] },
+      knowledge: [],
+      sensitiveTitles: [],
+      reader: { roles: [], teamIds: [] },
+    });
+
+    await streamClubQaChat({ messages: [], user: { id: "u-mia", name: "" } });
+    await streamClubQaChat({ messages: [], user: { role: "coach" } });
+
+    expect(m.secretEntryTool).not.toHaveBeenCalled();
+  });
+
+  it("names an unnamed coach by nothing rather than an empty string", async () => {
+    m.streamText.mockReturnValue({ toUIMessageStream: () => "ui-stream" });
+
+    await streamClubQaChat({ messages: [], user: { id: "u-kim", role: "coach" } });
+
+    expect(m.secretEntryTool).toHaveBeenCalledWith(expect.anything(), { userId: "u-kim", userName: null }, undefined);
   });
 });

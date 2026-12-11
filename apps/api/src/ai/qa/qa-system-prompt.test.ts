@@ -17,6 +17,8 @@ const CONTEXT: QaPromptContext = {
     { title: "Ballwagen", category: "Halle", body: "Im Geräteraum links.", forEveryone: true },
     { title: "Trainerschlüssel", category: "Halle", body: "Beim Hausmeister.", forEveryone: false },
   ],
+  sensitiveTitles: [],
+  reader: { roles: ["coach", "teamManager"], teamIds: [] },
 };
 
 /** The value after `label:` on its calendar line. */
@@ -197,6 +199,26 @@ describe("buildClubQaSystemPrompt", () => {
       const p = cal("2027-03-26T12:00:00Z"); // Friday
       expect(line(p, "This weekend (dieses Wochenende)")).toBe("2027-03-27 to 2027-03-28");
       expect(line(p, "Next week (Mon–Sun)")).toBe("2027-03-29 to 2027-04-04");
+    });
+  });
+
+  describe("sensitive entries", () => {
+    it("lists titles with their ids last, and tells the model to fetch the value", () => {
+      const p = buildClubQaSystemPrompt({
+        context: { ...CONTEXT, sensitiveTitles: [{ id: 3, title: "Schrank-PIN", category: "Halle" }] },
+      });
+
+      expect(p.indexOf("Sensitive club entries")).toBeGreaterThan(p.indexOf("Club knowledge for this user:"));
+      expect(p).toContain("- [3] Schrank-PIN (Halle)");
+      expect(p).toMatch(/call get_secret_entry/);
+    });
+
+    it("leaves the section out entirely when the user may open none", () => {
+      const p = buildClubQaSystemPrompt({ context: CONTEXT });
+
+      expect(p).not.toContain("Sensitive club entries");
+      expect(p).not.toContain("get_secret_entry");
+      expect(p.endsWith("\n")).toBe(false);
     });
   });
 });

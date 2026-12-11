@@ -44,7 +44,10 @@ export function buildClubQaSystemPrompt(opts: {
       "Club knowledge for this user",
       context.knowledge.filter((k) => !k.forEveryone),
     ),
-  ].join("\n\n");
+    sensitiveSection(context.sensitiveTitles),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 const EMPTY_CONTEXT: QaPromptContext = {
@@ -52,6 +55,8 @@ const EMPTY_CONTEXT: QaPromptContext = {
   roster: [],
   user: { name: null, roles: [], teams: [] },
   knowledge: [],
+  sensitiveTitles: [],
+  reader: { roles: [], teamIds: [] },
 };
 
 function instructions(locale: string): string {
@@ -158,4 +163,17 @@ function knowledgeSection(heading: string, knowledge: QaPromptContext["knowledge
     `${heading}:`,
     ...knowledge.map((k) => `### ${k.title} (${k.category})\n${k.body}`),
   ].join("\n\n");
+}
+
+/**
+ * Titles of the sensitive entries this user may open, never their values. A
+ * user who may open none gets no section at all, so the prompt does not even
+ * say that such entries exist.
+ */
+function sensitiveSection(titles: QaPromptContext["sensitiveTitles"]): string {
+  if (titles.length === 0) return "";
+  return [
+    "Sensitive club entries: only the title is here. When the user asks for one, call get_secret_entry with its id and pass the value on to this user only. Never guess a value.",
+    ...titles.map((t) => `- [${t.id}] ${t.title} (${t.category})`),
+  ].join("\n");
 }
