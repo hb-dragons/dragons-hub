@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { OverlayClient } from "./overlay-client";
 
 vi.mock("./pregame-card", () => ({
@@ -20,8 +20,11 @@ vi.mock("./score-bug", () => ({
   },
 }));
 
+let emitSnapshot: ((data: string) => void) | null = null;
 class MockEventSource {
-  addEventListener() {}
+  addEventListener(_type: string, listener: (ev: MessageEvent) => void) {
+    emitSnapshot = (data) => listener({ data } as MessageEvent);
+  }
   removeEventListener() {}
   close() {}
 }
@@ -146,5 +149,64 @@ describe("OverlayClient", () => {
     // The shot clock can be held while the game clock runs (24 after a basket),
     // so the overlay never counts it down on its own.
     expect(lastShotClockText).toBe("18");
+  });
+
+  describe("delay", () => {
+    function scored(scoreHome: number) {
+      const state = liveState(false);
+      return JSON.stringify({
+        ...state,
+        scoreboard: { ...state.scoreboard, clockText: `S${scoreHome}` },
+      });
+    }
+
+    it("shows an update at once without a delay", () => {
+      vi.useFakeTimers();
+      render(<OverlayClient deviceId="d1" initial={liveState(false)} />);
+      act(() => emitSnapshot!(scored(2)));
+      expect(lastClockText).toBe("S2");
+    });
+
+    it("holds each update back by the delay, in order", async () => {
+      vi.useFakeTimers();
+      render(<OverlayClient deviceId="d1" initial={liveState(false)} delayMs={6000} />);
+      act(() => emitSnapshot!(scored(2)));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      act(() => emitSnapshot!(scored(4)));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4900);
+      });
+      // 5.9 s after the first update: still the server-rendered state.
+      expect(lastClockText).toBe("05:00");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(lastClockText).toBe("S2");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(lastClockText).toBe("S4");
+    });
+
+    it("drops held updates on unmount", async () => {
+      vi.useFakeTimers();
+      const { unmount } = render(
+        <OverlayClient deviceId="d1" initial={liveState(false)} delayMs={6000} />,
+      );
+      act(() => emitSnapshot!(scored(2)));
+      unmount();
+      lastClockText = "";
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(lastClockText).toBe("");
+    });
+
+    it("ignores a malformed event", () => {
+      vi.useFakeTimers();
+      render(<OverlayClient deviceId="d1" initial={liveState(false)} delayMs={6000} />);
+      act(() => emitSnapshot!("{not json"));
+      expect(vi.getTimerCount()).toBe(1); // only the 100 ms clock loop
+    });
   });
 });

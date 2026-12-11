@@ -11,6 +11,12 @@ const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 interface Props {
   deviceId: string;
   initial: BroadcastState | null;
+  /**
+   * Hold every update back by this many milliseconds. The camera picture
+   * reaches OBS seconds after the moment it shows (encoder, uplink, relay),
+   * while the scoreboard feed arrives at once; the delay lines the two up.
+   */
+  delayMs?: number;
 }
 
 function anchorFrom(state: BroadcastState | null): ClockAnchor | null {
@@ -24,7 +30,7 @@ function anchorFrom(state: BroadcastState | null): ClockAnchor | null {
   };
 }
 
-export function OverlayClient({ deviceId, initial }: Props) {
+export function OverlayClient({ deviceId, initial, delayMs = 0 }: Props) {
   const [state, setState] = useState<BroadcastState | null>(initial);
   const anchorRef = useRef<ClockAnchor | null>(null);
   // performance.now() is impure, so it is read only in effects / event handlers
@@ -51,24 +57,40 @@ export function OverlayClient({ deviceId, initial }: Props) {
       deviceId,
     )}`;
     const es = new EventSource(url);
+    const pending = new Set<ReturnType<typeof setTimeout>>();
+    const apply = (next: BroadcastState) => {
+      // Re-anchor when the update is shown (timer / event handler — impure
+      // now() allowed here) so the next render interpolates from the fresh
+      // value, no stale frame.
+      anchorRef.current = anchorFrom(next);
+      setNow(performance.now());
+      setState(next);
+    };
     const onSnapshot = (ev: MessageEvent) => {
+      let next: BroadcastState;
       try {
-        const next = JSON.parse(ev.data) as BroadcastState;
-        // Re-anchor at receipt (event handler — impure now() allowed here) so
-        // the next render interpolates from the fresh value, no stale frame.
-        anchorRef.current = anchorFrom(next);
-        setNow(performance.now());
-        setState(next);
+        next = JSON.parse(ev.data) as BroadcastState;
       } catch {
-        // discard
+        return; // discard
       }
+      if (delayMs <= 0) {
+        apply(next);
+        return;
+      }
+      // Every update waits the same time, so order and spacing are kept.
+      const id = setTimeout(() => {
+        pending.delete(id);
+        apply(next);
+      }, delayMs);
+      pending.add(id);
     };
     es.addEventListener("snapshot", onSnapshot);
     return () => {
       es.removeEventListener("snapshot", onSnapshot);
       es.close();
+      for (const id of pending) clearTimeout(id);
     };
-  }, [deviceId]);
+  }, [deviceId, delayMs]);
 
   if (!state || state.phase === "idle") {
     // OBS source stays loaded but invisible.
