@@ -22,6 +22,9 @@ vi.mock("@/lib/api.server", () => ({
 vi.mock("@/components/admin/assistant/unanswered-questions", () => ({
   UnansweredQuestions: () => null,
 }));
+vi.mock("@/components/admin/assistant/knowledge-entries", () => ({
+  KnowledgeEntries: () => null,
+}));
 
 import AssistantPage from "./page";
 

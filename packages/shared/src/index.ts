@@ -65,7 +65,7 @@ export { TEAM_STAFF_ROLES, teamDisplayName } from "./teams";
 
 export type { AccountClosureRequest, AccountClosureStatus } from "./account";
 
-export type { ChatbotUnansweredQuestion, ChatbotUnansweredList } from "./chatbot";
+export type { ChatbotUnansweredQuestion, ChatbotUnansweredList, KnowledgeEntry } from "./chatbot";
 
 export type {
   TaskAssignee,

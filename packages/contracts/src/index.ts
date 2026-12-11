@@ -310,8 +310,13 @@ export {
 export {
   qaChatBodySchema,
   chatbotUnansweredQuerySchema,
+  knowledgeEntryBodySchema,
+  knowledgeEntryUpdateSchema,
+  knowledgeEntryIdParamSchema,
   type QaChatBody,
   type ChatbotUnansweredQuery,
+  type KnowledgeEntryBody,
+  type KnowledgeEntryUpdate,
 } from "./qa";
 
 export {

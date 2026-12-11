@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { ROLE_NAMES, dateSchema } from "@dragons/shared";
 import { chatBodySchema } from "./chat-body";
+import { idParamSchema } from "./common";
 
 /**
  * Per-message part bound for the club Q&A chat.
@@ -45,3 +47,46 @@ export const chatbotUnansweredQuerySchema = z.object({
 });
 
 export type ChatbotUnansweredQuery = z.input<typeof chatbotUnansweredQuerySchema>;
+
+const knowledgeEntryFields = {
+  title: z.string().trim().min(1).max(200),
+  body: z.string().trim().min(1).max(20_000),
+  category: z.string().trim().min(1).max(60),
+  audienceRoles: z
+    .array(z.enum(ROLE_NAMES))
+    .max(ROLE_NAMES.length)
+    .refine((roles) => new Set(roles).size === roles.length, "Roles must be unique"),
+  audienceTeamId: z.number().int().positive().nullable(),
+  sensitive: z.boolean(),
+  validUntil: dateSchema.nullable(),
+};
+
+/**
+ * `POST /admin/assistant/knowledge`: a new knowledge entry. The audience is
+ * the access control for the assistant (#434), so roles are checked against
+ * the known role names rather than taken as free text. Left out, the audience
+ * is every member, the entry is not sensitive and it does not expire.
+ */
+export const knowledgeEntryBodySchema = z.strictObject({
+  ...knowledgeEntryFields,
+  audienceRoles: knowledgeEntryFields.audienceRoles.default([]),
+  audienceTeamId: knowledgeEntryFields.audienceTeamId.default(null),
+  sensitive: knowledgeEntryFields.sensitive.default(false),
+  validUntil: knowledgeEntryFields.validUntil.default(null),
+});
+
+export type KnowledgeEntryBody = z.input<typeof knowledgeEntryBodySchema>;
+
+/**
+ * `PATCH /admin/assistant/knowledge/:id`: any subset of the fields. Built from
+ * the fields without their create defaults, so a field left out stays as it is.
+ */
+export const knowledgeEntryUpdateSchema = z
+  .strictObject(knowledgeEntryFields)
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, "Nothing to update");
+
+export type KnowledgeEntryUpdate = z.input<typeof knowledgeEntryUpdateSchema>;
+
+/** `:id` of a knowledge entry. */
+export const knowledgeEntryIdParamSchema = idParamSchema;

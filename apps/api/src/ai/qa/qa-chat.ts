@@ -26,7 +26,7 @@ export async function streamClubQaChat(opts: {
   locale?: string;
   now?: Date;
 }): Promise<Response> {
-  const context = await loadQaPromptContext(opts.user);
+  const context = await loadQaPromptContext(opts.user, opts.now);
   const result = streamText({
     model: chatbotModel(),
     system: buildClubQaSystemPrompt({ locale: opts.locale, now: opts.now, context }),

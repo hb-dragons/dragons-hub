@@ -1,9 +1,14 @@
 import { and, asc, eq } from "drizzle-orm";
 import { leagues, teamEntries, teams, teamStaff } from "@dragons/db/schema";
-import { parseRoles, teamDisplayName } from "@dragons/shared";
+import { parseRoles, teamDisplayName, todayInClubZone } from "@dragons/shared";
 import type { RoleName, TeamStaffRole } from "@dragons/shared";
 import { getDb } from "../../config/database";
 import { getActiveSeason } from "../../services/admin/season.service";
+import { logger } from "../../config/logger";
+import {
+  knowledgeForReader,
+  type PromptKnowledge,
+} from "../../services/assistant/knowledge.service";
 
 /** The fields of the session user the prompt needs. */
 export interface QaUser {
@@ -31,7 +36,15 @@ export interface QaPromptContext {
     /** Teams the user is staff on this season, through their linked staff person. */
     teams: (QaRosterTeam & { role: TeamStaffRole })[];
   };
+  /** Club knowledge entries this user's audience admits (#434). */
+  knowledge: PromptKnowledge[];
 }
+
+/**
+ * Inlined knowledge past this many characters (about 30k tokens) is logged as
+ * a warning: the point to move from inlining every entry to a search.
+ */
+export const KNOWLEDGE_WARN_CHARS = 120_000;
 
 /**
  * Everything per-turn the club Q&A prompt states besides the date: the active
@@ -41,17 +54,28 @@ export interface QaPromptContext {
  * 0009), limited to the active season's entries. An account with no person
  * link, or with no assignment this season, simply has no teams.
  */
-export async function loadQaPromptContext(user: QaUser): Promise<QaPromptContext> {
+export async function loadQaPromptContext(
+  user: QaUser,
+  now: Date = new Date(),
+): Promise<QaPromptContext> {
   const base = {
     name: user.name?.trim() || null,
     roles: parseRoles(user.role),
   };
   const season = await getActiveSeason();
-  if (!season) return { season: null, roster: [], user: { ...base, teams: [] } };
+  if (!season) {
+    return {
+      season: null,
+      roster: [],
+      user: { ...base, teams: [] },
+      knowledge: await loadKnowledge(base.roles, [], now),
+    };
+  }
 
   const rows = await getDb()
     .select({
       entryId: teamEntries.id,
+      teamId: teams.id,
       name: teams.name,
       nameShort: teams.nameShort,
       customName: teamEntries.customName,
@@ -91,5 +115,30 @@ export async function loadQaPromptContext(user: QaUser): Promise<QaPromptContext
     season: { name: season.name, startDate: season.startDate, endDate: season.endDate },
     roster: [...roster.values()],
     user: { ...base, teams: userTeams },
+    knowledge: await loadKnowledge(
+      base.roles,
+      rows.filter((r) => roleByEntry.has(r.entryId)).map((r) => r.teamId),
+      now,
+    ),
   };
+}
+
+/**
+ * The knowledge entries this user may see, filtered on the server before the
+ * prompt is built: an entry outside the user's audience never reaches the model.
+ */
+async function loadKnowledge(
+  roles: RoleName[],
+  teamIds: number[],
+  now: Date,
+): Promise<PromptKnowledge[]> {
+  const knowledge = await knowledgeForReader({ roles, teamIds }, todayInClubZone(now));
+  const chars = knowledge.reduce((n, k) => n + k.title.length + k.body.length, 0);
+  if (chars > KNOWLEDGE_WARN_CHARS) {
+    logger.warn(
+      { entries: knowledge.length, chars },
+      "Assistant knowledge inlined into the prompt is past the size threshold; time to move to search",
+    );
+  }
+  return knowledge;
 }

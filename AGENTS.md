@@ -145,6 +145,7 @@ tables (`user`, `session`, `account`, `verification`) use text ids,
 | `broadcastConfigs` | `packages/db/src/schema/broadcast-configs.ts` | deviceId (text PK), matchId FK, isLive, home/guestAbbr, home/guestColorOverride, startedAt, endedAt |
 | `probetrainingSubmissions` | `packages/db/src/schema/probetraining-submissions.ts` | month (German name), year, didPlay, gender, mail, message, acceptedPrivacy — legacy-form field names 1:1; deliberately **no IP column** (GDPR minimization — the rate limiter keeps IPs only in Redis with a 1 h TTL) |
 | `chatbotTurns` | `packages/db/src/schema/chatbot-turns.ts` | question, toolNames (text[]), unanswered, locale — one row per club Q&A turn; anonymous (no user id), tool names only (never arguments or results, so a sensitive knowledge value cannot land here); pruned after `CHATBOT_TURN_RETENTION_DAYS` |
+| `knowledgeEntries` | `packages/db/src/schema/knowledge-entries.ts` | title, body (markdown), category, audienceRoles (text[]; empty = every member), audienceTeamId (FK teams.id, restrict), sensitive, validUntil, updatedBy — club knowledge the assistant answers from; admins edit it; only entries whose audience admits the user, unexpired and not sensitive, are inlined into that user's prompt |
 | `domainEvents` | `packages/db/src/schema/domain-events.ts` | id (text ULID PK), type, source, urgency, occurredAt, syncRunId FK, entityType, entityId, deepLinkPath, enqueuedAt (lease), processedAt, payload JSONB — the outbox |
 | `watchRules` | `packages/db/src/schema/watch-rules.ts` | name, enabled, eventTypes (text[]), filters JSONB, channels JSONB (`{ channel, targetId }[]`), urgencyOverride, templateOverride |
 | `channelConfigs` | `packages/db/src/schema/channel-configs.ts` | name, type (ChannelType), enabled, config JSONB, digestMode (DigestMode), digestCron, digestTimezone |
@@ -615,6 +616,10 @@ Match list and detail responses carry `hallCoverage` (the day's hall time agains
 |--------|------|-------------|
 | POST | `/qa/chat` | Members-only club Q&A assistant (AI SDK UI message stream); auth-gated (`requireAuth`), rate-limited, gated by `CHATBOT_ENABLED`. Returns 503 when `CHATBOT_ENABLED=false`. Each finished turn writes one anonymous `chatbotTurns` row. |
 | GET | `/admin/assistant/unanswered` | Questions the assistant reported it could not answer, newest first (`limit`/`offset`, `{ items, total }`); `settings:update` |
+| GET | `/admin/assistant/knowledge` | All club knowledge entries, by category and title; `settings:update` |
+| POST | `/admin/assistant/knowledge` | Create a knowledge entry (`knowledgeEntryBodySchema`); 400 `UNKNOWN_AUDIENCE_TEAM` when the team is not the club's; `settings:update` |
+| PATCH | `/admin/assistant/knowledge/:id` | Update any subset of an entry's fields; 404 when missing; `settings:update` |
+| DELETE | `/admin/assistant/knowledge/:id` | Delete a knowledge entry; 404 when missing; `settings:update` |
 
 ### Admin - Boards
 
