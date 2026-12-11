@@ -1,5 +1,5 @@
 {
-  "id": "b53eb8c4-9be9-4794-a576-cbdf7e6b00b2",
+  "id": "e3aeffb5-7fea-43a2-9f44-c28d9e2d8b3f",
   "prevId": "37cae595-cd47-4f00-81eb-42649a7bc465",
   "version": "7",
   "dialect": "postgresql",
@@ -5507,6 +5507,12 @@
           "notNull": true,
           "default": false
         },
+        "shot_clock_seen_at": {
+          "name": "shot_clock_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "timeout_active": {
           "name": "timeout_active",
           "type": "boolean",
@@ -6014,103 +6020,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.knowledge_entries": {
-      "name": "knowledge_entries",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "varchar(200)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "category": {
-          "name": "category",
-          "type": "varchar(60)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "audience_roles": {
-          "name": "audience_roles",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'"
-        },
-        "audience_team_id": {
-          "name": "audience_team_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sensitive": {
-          "name": "sensitive",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "valid_until": {
-          "name": "valid_until",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "knowledge_entries_audience_team_id_teams_id_fk": {
-          "name": "knowledge_entries_audience_team_id_teams_id_fk",
-          "tableFrom": "knowledge_entries",
-          "tableTo": "teams",
-          "columnsFrom": [
-            "audience_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

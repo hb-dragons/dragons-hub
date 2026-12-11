@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   formatGameClock,
-  formatShotClock,
   interpolate,
   isStale,
   shouldDim,
@@ -22,53 +21,34 @@ describe("formatGameClock", () => {
   });
 });
 
-describe("formatShotClock", () => {
-  it("renders whole seconds at/above 5 (ceil)", () => {
-    expect(formatShotClock(24)).toBe("24");
-    expect(formatShotClock(23.4)).toBe("24");
-    expect(formatShotClock(5)).toBe("5");
-  });
-  it("renders tenths under 5 and 0 at expiry", () => {
-    expect(formatShotClock(4.7)).toBe("4.7");
-    // Just under 5 stays in the tenths regime (don't round back up to "5").
-    expect(formatShotClock(4.999)).toBe("4.9");
-    expect(formatShotClock(0)).toBe("0");
-    expect(formatShotClock(-1)).toBe("0");
-  });
-});
-
 function anchor(o: Partial<ClockAnchor> = {}): ClockAnchor {
   return {
     clockMs: 300_000,
     clockText: "05:00",
-    shotClock: 18,
-    shotClockText: "18",
     clockRunning: true,
-    timeoutActive: false,
     anchorAt: 1_000,
     ...o,
   };
 }
 
 describe("interpolate", () => {
-  it("counts both clocks down from the anchor while running", () => {
-    const r = interpolate(anchor(), 3_000); // 2s later
-    expect(r.clockText).toBe("04:58");
-    expect(r.shotClockText).toBe("16");
+  it("counts the game clock down from the anchor while running", () => {
+    expect(interpolate(anchor(), 3_000)).toBe("04:58"); // 2s later
+  });
+  it("advances the sub-minute tenths between whole-second anchors", () => {
+    expect(interpolate(anchor({ clockMs: 45_900, clockText: "45.9" }), 1_300)).toBe("45.6");
   });
   it("holds server text when the clock is stopped", () => {
-    const r = interpolate(anchor({ clockRunning: false, clockText: "05:00", shotClockText: "18" }), 9_000);
-    expect(r.clockText).toBe("05:00");
-    expect(r.shotClockText).toBe("18");
+    expect(interpolate(anchor({ clockRunning: false, clockText: "05:00" }), 9_000)).toBe("05:00");
   });
-  it("holds the shot clock during a timeout", () => {
-    const r = interpolate(anchor({ timeoutActive: true, shotClockText: "18" }), 5_000);
-    expect(r.shotClockText).toBe("18");
+  it("holds server text when the anchor has no clock value", () => {
+    expect(interpolate(anchor({ clockMs: null, clockText: "--:--" }), 9_000)).toBe("--:--");
   });
   it("clamps at zero", () => {
-    const r = interpolate(anchor({ clockMs: 1_000, shotClock: 1 }), 11_000); // 10s later
-    expect(r.clockText).toBe("0.0");
-    expect(r.shotClockText).toBe("0");
+    expect(interpolate(anchor({ clockMs: 1_000 }), 11_000)).toBe("0.0"); // 10s later
+  });
+  it("does not run backwards when now precedes the anchor", () => {
+    expect(interpolate(anchor(), 0)).toBe("05:00");
   });
 });
 

@@ -176,6 +176,42 @@ describe("processIngest", () => {
     expect(live!.shotClock).toBe(24); // carried forward, not reset to null
   });
 
+  // The panel sends a shot value about once a second while the SC24 display is
+  // on and none at all while it is off (timed capture, 2026-12-11). Carrying the
+  // last value forward for ever left a number on screen for a dark display.
+  it("blanks the shot clock once the panel has stopped sending one", async () => {
+    const hex = (name: string) =>
+      readFileSync(resolve(import.meta.dirname, "__fixtures__", name)).toString("hex");
+    const t0 = new Date("2026-12-11T20:00:00Z");
+    await processIngest({ deviceId: "d1", hex: hex("segment-shot-24.bin"), now: t0 });
+    // 2 s without a shot value is within the carry window (values come 1/s).
+    await processIngest({
+      deviceId: "d1",
+      hex: hex("segment-base.bin"),
+      now: new Date(t0.getTime() + 2_000),
+    });
+    let [live] = await ctx.db.select().from(liveScoreboards);
+    expect(live!.shotClock).toBe(24);
+    // 6 s without one: the display is off.
+    await processIngest({
+      deviceId: "d1",
+      hex: hex("segment-base.bin"),
+      now: new Date(t0.getTime() + 6_000),
+    });
+    [live] = await ctx.db.select().from(liveScoreboards);
+    expect(live!.shotClock).toBeNull();
+    expect(live!.shotClockText).toBe("");
+    expect(live!.shotClockRunning).toBe(false);
+    // Switched back on: the value returns with the next shot frame.
+    await processIngest({
+      deviceId: "d1",
+      hex: hex("segment-shot-14.bin"),
+      now: new Date(t0.getTime() + 9_000),
+    });
+    [live] = await ctx.db.select().from(liveScoreboards);
+    expect(live!.shotClock).toBe(14);
+  });
+
   it("persists a fractional sub-5s shot clock without dropping the frame", async () => {
     // Under 5 s the shot clock is fractional (e.g. 3.1). The shot_clock column
     // must hold that; an int4 column rejects the value, throwing the whole
@@ -277,7 +313,7 @@ describe("processIngest broadcast publish", () => {
     expect(mocks.publishBroadcastForDevice).not.toHaveBeenCalled();
   });
 
-  it("publishes broadcast on a real change but not on a plain clock decrement", async () => {
+  it("publishes broadcast on each clock tick, and not on a frame that repeats the state", async () => {
     const deviceId = "gate-clock";
     await ctx.db.insert(broadcastConfigs).values({
       deviceId,
@@ -290,20 +326,24 @@ describe("processIngest broadcast publish", () => {
       deviceId,
       hex: frameWith({ ss: "05", scoreHome: "  5" }),
     });
-    // Frame B only decrements the game clock (10:05 -> 10:04); nothing else moves.
+    // Frame B only decrements the game clock (10:05 -> 10:04). It resyncs the
+    // clients, so it is broadcast.
     await processIngest({
       deviceId,
       hex: frameWith({ ss: "04", scoreHome: "  5" }),
     });
-    // Frame C changes a score — broadcast-relevant again.
+    // Frame B again: the panel repeats its state ~30 times a second. Nothing on
+    // screen changed, so nothing is broadcast.
+    await processIngest({
+      deviceId,
+      hex: frameWith({ ss: "04", scoreHome: "  5" }),
+    });
+    // Frame C changes a score.
     await processIngest({
       deviceId,
       hex: frameWith({ ss: "04", scoreHome: "  7" }),
     });
-    expect(mocks.publishBroadcastForDevice.mock.calls.length).toBe(2);
-    // Frame B was still a real change on the raw channel — only its broadcast
-    // was suppressed, not its snapshot. All three frames publish a snapshot.
-    expect(mocks.publishSnapshot.mock.calls.length).toBe(3);
+    expect(mocks.publishBroadcastForDevice.mock.calls.length).toBe(3);
   });
 
   it("still publishes the raw snapshot on every changed frame", async () => {

@@ -209,7 +209,7 @@ describe("listBroadcastableMatches", () => {
       apiMatchId: 1,
       matchNo: 1,
       matchDay: 1,
-      kickoffDate: "2026-01-01",
+      kickoffDate: "2099-01-01",
       kickoffTime: "19:00:00",
       homeTeamApiId: 1,
       guestTeamApiId: 2,
@@ -225,5 +225,71 @@ describe("listBroadcastableMatches", () => {
     // satisfy — so this only stays empty when escaping actually happens.
     const miss = await listBroadcastableMatches({ q: "1%B" });
     expect(miss).toEqual([]);
+  });
+
+  // The scoreboard panel hangs in the home hall, so only a home game can be
+  // put on the live board. The picker used to list the 100 oldest own-club
+  // games of every season, away games included: an admin looking for this
+  // weekend's game got last season's instead.
+  describe("which games are offered", () => {
+    async function seedGame(o: {
+      id: number;
+      date: string;
+      time?: string;
+      home?: number;
+      guest?: number;
+    }): Promise<void> {
+      await ctx.db.insert(matches).values({
+        apiMatchId: o.id,
+        matchNo: o.id,
+        matchDay: o.id,
+        kickoffDate: o.date,
+        kickoffTime: o.time ?? "19:00:00",
+        homeTeamApiId: o.home ?? 10,
+        guestTeamApiId: o.guest ?? 20,
+      });
+    }
+
+    it("search lists upcoming games from today, next game first", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-11T12:00:00Z"));
+      await seedOwnClubTeams();
+      await seedGame({ id: 1, date: "2026-03-01" }); // last season
+      await seedGame({ id: 2, date: "2026-12-10" }); // yesterday
+      await seedGame({ id: 3, date: "2027-01-20" });
+      await seedGame({ id: 4, date: "2026-12-11", time: "20:00:00" }); // today
+      await seedGame({ id: 5, date: "2026-12-12" });
+
+      const result = await listBroadcastableMatches({ scope: "all" });
+      expect(result.map((m) => m.kickoffDate)).toEqual([
+        "2026-12-11",
+        "2026-12-12",
+        "2027-01-20",
+      ]);
+    });
+
+    it("leaves out away games on both tabs", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-11T12:00:00Z"));
+      await seedOwnClubTeams();
+      await seedGame({ id: 1, date: "2026-12-11" });
+      await seedGame({ id: 2, date: "2026-12-11", home: 20, guest: 10 }); // away
+
+      const today = await listBroadcastableMatches({ scope: "today" });
+      expect(today.map((m) => m.homeName)).toEqual(["Dragons"]);
+      const all = await listBroadcastableMatches({ scope: "all" });
+      expect(all.map((m) => m.homeName)).toEqual(["Dragons"]);
+    });
+
+    it("searches the opponent's name among upcoming home games", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-11T12:00:00Z"));
+      await seedOwnClubTeams();
+      await seedGame({ id: 1, date: "2026-03-01" }); // past: not offered
+      await seedGame({ id: 2, date: "2026-12-20" });
+
+      const result = await listBroadcastableMatches({ scope: "all", q: "visit" });
+      expect(result.map((m) => m.kickoffDate)).toEqual(["2026-12-20"]);
+    });
   });
 });

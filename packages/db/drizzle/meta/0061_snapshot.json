@@ -1,6 +1,6 @@
 {
-  "id": "4f5edfd8-592e-4ca8-becf-9568ca035d17",
-  "prevId": "b53eb8c4-9be9-4794-a576-cbdf7e6b00b2",
+  "id": "06ab8072-8e3f-44f6-86de-af22c897207f",
+  "prevId": "e3aeffb5-7fea-43a2-9f44-c28d9e2d8b3f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5507,6 +5507,12 @@
           "notNull": true,
           "default": false
         },
+        "shot_clock_seen_at": {
+          "name": "shot_clock_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "timeout_active": {
           "name": "timeout_active",
           "type": "boolean",
@@ -6109,78 +6115,6 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.knowledge_access_log": {
-      "name": "knowledge_access_log",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "entry_id": {
-          "name": "entry_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_name": {
-          "name": "user_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "granted": {
-          "name": "granted",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "knowledge_access_log_entry_created_idx": {
-          "name": "knowledge_access_log_entry_created_idx",
-          "columns": [
-            {
-              "expression": "entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

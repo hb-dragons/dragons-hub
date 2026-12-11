@@ -123,3 +123,121 @@ def test_headers_carry_exactly_one_content_type():
     assert headers['Content-Type'] == 'text/plain'
     assert headers['Device_ID'] == 'dragons-1'
     assert headers['Authorization'] == 'Bearer secret'
+
+
+# --- upload queue -----------------------------------------------------------
+#
+# The serial reader and the HTTPS uploader are decoupled by this queue. Before
+# it existed the single loop blocked on every POST, so any round-trip above
+# 67 ms (128 bytes at 19200 baud) left the serial buffer growing until it was
+# flushed: the server saw data up to a second old, then lost a second of it.
+
+def test_queue_hands_over_everything_read_since_the_last_post():
+    q = panel_pipeline.UploadQueue()
+    q.put(b'00F8E178FCC3E5')
+    q.put(b'00F8E1F0FCC3E5')
+    # Frame-aligned bodies concatenate into one body the API walks frame by frame.
+    assert q.take(timeout=0) == b'00F8E178FCC3E5' + b'00F8E1F0FCC3E5'
+    assert q.take(timeout=0) == b''
+
+
+def test_queue_drops_the_oldest_bodies_when_the_upload_falls_behind():
+    q = panel_pipeline.UploadQueue(max_chars=30)
+    q.put(b'A' * 14)
+    q.put(b'B' * 14)
+    q.put(b'C' * 14)
+    # Newest wins: a stalled upload must never make the next POST carry stale
+    # state ahead of fresh state.
+    assert q.take(timeout=0) == b'B' * 14 + b'C' * 14
+    assert q.dropped == 1
+
+
+def test_queue_keeps_a_single_body_larger_than_the_cap():
+    q = panel_pipeline.UploadQueue(max_chars=10)
+    q.put(b'A' * 14)
+    assert q.take(timeout=0) == b'A' * 14
+
+
+def test_queue_cap_fits_the_api_body_limit():
+    # The ingest route rejects bodies over 8 KiB.
+    assert panel_pipeline.UploadQueue().max_chars < 8 * 1024
+
+
+def test_queue_ignores_empty_bodies():
+    q = panel_pipeline.UploadQueue()
+    q.put(b'')
+    assert q.take(timeout=0) == b''
+
+
+def test_queue_take_wakes_up_when_a_body_arrives():
+    import threading
+    q = panel_pipeline.UploadQueue()
+    threading.Timer(0.05, q.put, args=(b'00F8E1C3E5',)).start()
+    assert q.take(timeout=5) == b'00F8E1C3E5'
+
+
+class FakeUpload:
+    """Scripted stand-in for the HTTPS POST."""
+
+    def __init__(self, queue, outcomes):
+        self.queue = queue
+        self.outcomes = list(outcomes)
+        self.sent = []
+        self.slept = []
+
+    def post(self, body):
+        self.sent.append(body)
+        outcome = self.outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    def sleep(self, seconds):
+        self.slept.append(seconds)
+
+
+def test_upload_once_posts_what_is_queued():
+    q = panel_pipeline.UploadQueue()
+    fake = FakeUpload(q, [200])
+    q.put(b'00F8E1C3E5')
+    state = panel_pipeline.UploadState()
+    assert panel_pipeline.upload_once(q, fake.post, state, fake.sleep, timeout=0) == 200
+    assert fake.sent == [b'00F8E1C3E5']
+    assert state.fail_streak == 0
+
+
+def test_upload_once_does_nothing_when_the_queue_is_empty():
+    q = panel_pipeline.UploadQueue()
+    fake = FakeUpload(q, [])
+    state = panel_pipeline.UploadState()
+    assert panel_pipeline.upload_once(q, fake.post, state, fake.sleep, timeout=0) is None
+    assert fake.sent == []
+
+
+def test_a_failed_post_is_not_retried_with_the_stale_body():
+    # Resending the body that just timed out would put old state on screen
+    # after newer state. The next POST carries whatever was read meanwhile.
+    q = panel_pipeline.UploadQueue()
+    fake = FakeUpload(q, [OSError('timed out'), 200])
+    state = panel_pipeline.UploadState()
+    q.put(b'OLD')
+    assert panel_pipeline.upload_once(q, fake.post, state, fake.sleep, timeout=0) is None
+    q.put(b'NEW')
+    assert panel_pipeline.upload_once(q, fake.post, state, fake.sleep, timeout=0) == 200
+    assert fake.sent == [b'OLD', b'NEW']
+    assert state.fail_streak == 0
+
+
+def test_upload_backs_off_after_repeated_failures():
+    q = panel_pipeline.UploadQueue()
+    fake = FakeUpload(q, [500, OSError('down'), 401, 500, 500, 200])
+    state = panel_pipeline.UploadState()
+    for _ in range(5):
+        q.put(b'X')
+        panel_pipeline.upload_once(q, fake.post, state, fake.sleep, timeout=0)
+    assert state.fail_streak == 5
+    assert fake.slept == [panel_pipeline.FAIL_BACKOFF_SECONDS]
+    q.put(b'X')
+    panel_pipeline.upload_once(q, fake.post, state, fake.sleep, timeout=0)
+    assert state.fail_streak == 0
+

@@ -425,15 +425,22 @@
     {
       "idx": 60,
       "version": "7",
-      "when": 1797023565012,
-      "tag": "0060_knowledge_entries",
+      "when": 1797021687921,
+      "tag": "0060_shot_clock_seen_at",
       "breakpoints": true
     },
     {
       "idx": 61,
       "version": "7",
-      "when": 1797024144652,
-      "tag": "0061_knowledge_access_log",
+      "when": 1797026400269,
+      "tag": "0061_knowledge_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797026474020,
+      "tag": "0062_knowledge_access_log",
       "breakpoints": true
     }
   ]
