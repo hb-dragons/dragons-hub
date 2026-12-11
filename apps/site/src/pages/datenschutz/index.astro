@@ -404,8 +404,18 @@ import { strings } from "../../lib/strings";
           weitergegeben und dort für die Dauer der Antwortgenerierung verarbeitet. Google handelt
           dabei als Auftragsverarbeiter auf Grundlage des Google-Auftragsverarbeitungsvertrags; wir
           nutzen die kostenpflichtigen Dienste, sodass <strong>Ihre Eingaben nicht zum Training von
-          Modellen verwendet werden</strong>. Wir speichern die Verläufe nicht auf dem
+          Modellen verwendet werden</strong>. Den Gesprächsverlauf speichern wir nicht auf dem
           Vereinsserver.
+        </p>
+        <p>
+          Von jeder Anfrage speichern wir auf dem Vereinsserver die gestellte Frage, welche
+          Vereinsdaten der Assistent dafür abgerufen hat und ob er die Frage beantworten konnte.
+          Diese Einträge enthalten <strong>weder Ihren Namen noch Ihre Nutzerkennung oder
+          IP-Adresse</strong> und lassen sich keinem Konto zuordnen. Sie dienen allein dazu, Fragen
+          zu erkennen, die der Assistent nicht beantworten kann, und seine Antworten zu verbessern.
+          Einsehen können sie nur die Administratorinnen und Administratoren des Vereins. Nach
+          <strong>90 Tagen</strong> werden sie automatisch gelöscht. Angaben, die Sie selbst in den
+          Text Ihrer Frage schreiben, sind in diesem Eintrag enthalten.
         </p>
         <p>
           Bitte geben Sie im Assistenten <strong>keine personenbezogenen Daten Dritter</strong> und
@@ -416,7 +426,7 @@ import { strings } from "../../lib/strings";
           Entscheidungsfindung einschließlich Profiling im Sinne des Art. 22 DSGVO findet nicht
           statt.
         </p>
-        <p><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem einfachen Zugang zu Vereinsinformationen).</p>
+        <p><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem einfachen Zugang zu Vereinsinformationen und an der Verbesserung der Antworten des Assistenten).</p>
       </div>
 
       <h3 class="mt-6 text-xl font-semibold">11.7 Daten aus dem Spielbetrieb</h3>
@@ -601,7 +611,10 @@ import { strings } from "../../lib/strings";
         </li>
         <li><strong>Push-Tokens:</strong> bis zur Abmeldung in der App.</li>
         <li><strong>Absturz- und Fehlerberichte der App:</strong> 90 Tage.</li>
-        <li><strong>Eingaben im KI-Assistenten:</strong> keine Speicherung auf dem Vereinsserver.</li>
+        <li>
+          <strong>Fragen an den KI-Assistenten:</strong> 90 Tage, ohne Zuordnung zu einem Konto;
+          der Gesprächsverlauf wird nicht gespeichert.
+        </li>
         <li>
           <strong>Protokolle des Spielbetriebs (Synchronisationsläufe):</strong> 90 Tage;
           <strong>Vorgangsprotokolle:</strong> 365 Tage.

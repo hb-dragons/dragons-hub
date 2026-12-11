@@ -38,8 +38,13 @@ describe("readAiNoticeAcknowledged", () => {
     expect(window.localStorage.getItem(AI_NOTICE_KEY)).toBe("1");
   });
 
+  it("shows the notice again to anyone who only acknowledged the text before #430", () => {
+    window.localStorage.setItem("assistant_ai_notice_ack", "1");
+    expect(readAiNoticeAcknowledged()).toBe(false);
+  });
+
   it("uses the same storage key as the native app (ADR 0005)", () => {
-    expect(AI_NOTICE_KEY).toBe("assistant_ai_notice_ack");
+    expect(AI_NOTICE_KEY).toBe("assistant_ai_notice_ack_v2");
   });
 
   it("treats a storage that throws on read as not acknowledged", () => {

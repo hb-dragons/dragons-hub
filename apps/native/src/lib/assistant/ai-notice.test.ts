@@ -34,6 +34,11 @@ describe("resolveNoticeState", () => {
 describe("ai notice storage", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("reads the flag under the key bumped when the notice began mentioning stored questions (#430)", () => {
+    // The web app keeps its flag under the same key (ADR 0005).
+    expect(AI_NOTICE_KEY).toBe("assistant_ai_notice_ack_v2");
+  });
+
   it("reads the acknowledgement flag", async () => {
     getItem.mockResolvedValue("1");
     expect(await readAiNoticeAcknowledged()).toBe(true);

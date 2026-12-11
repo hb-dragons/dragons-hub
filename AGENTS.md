@@ -144,6 +144,7 @@ tables (`user`, `session`, `account`, `verification`) use text ids,
 | `scoreboardSnapshots` | `packages/db/src/schema/scoreboard.ts` | Append-only history of dedupe'd state changes |
 | `broadcastConfigs` | `packages/db/src/schema/broadcast-configs.ts` | deviceId (text PK), matchId FK, isLive, home/guestAbbr, home/guestColorOverride, startedAt, endedAt |
 | `probetrainingSubmissions` | `packages/db/src/schema/probetraining-submissions.ts` | month (German name), year, didPlay, gender, mail, message, acceptedPrivacy — legacy-form field names 1:1; deliberately **no IP column** (GDPR minimization — the rate limiter keeps IPs only in Redis with a 1 h TTL) |
+| `chatbotTurns` | `packages/db/src/schema/chatbot-turns.ts` | question, toolNames (text[]), unanswered, locale — one row per club Q&A turn; anonymous (no user id), tool names only (never arguments or results, so a sensitive knowledge value cannot land here); pruned after `CHATBOT_TURN_RETENTION_DAYS` |
 | `domainEvents` | `packages/db/src/schema/domain-events.ts` | id (text ULID PK), type, source, urgency, occurredAt, syncRunId FK, entityType, entityId, deepLinkPath, enqueuedAt (lease), processedAt, payload JSONB — the outbox |
 | `watchRules` | `packages/db/src/schema/watch-rules.ts` | name, enabled, eventTypes (text[]), filters JSONB, channels JSONB (`{ channel, targetId }[]`), urgencyOverride, templateOverride |
 | `channelConfigs` | `packages/db/src/schema/channel-configs.ts` | name, type (ChannelType), enabled, config JSONB, digestMode (DigestMode), digestCron, digestTimezone |
@@ -612,7 +613,8 @@ Match list and detail responses carry `hallCoverage` (the day's hall time agains
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/qa/chat` | Members-only club Q&A assistant (AI SDK UI message stream); auth-gated (`requireAuth`), rate-limited, gated by `CHATBOT_ENABLED`. Returns 503 when `CHATBOT_ENABLED=false`. |
+| POST | `/qa/chat` | Members-only club Q&A assistant (AI SDK UI message stream); auth-gated (`requireAuth`), rate-limited, gated by `CHATBOT_ENABLED`. Returns 503 when `CHATBOT_ENABLED=false`. Each finished turn writes one anonymous `chatbotTurns` row. |
+| GET | `/admin/assistant/unanswered` | Questions the assistant reported it could not answer, newest first (`limit`/`offset`, `{ items, total }`); `settings:update` |
 
 ### Admin - Boards
 

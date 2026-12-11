@@ -161,6 +161,7 @@ import {
   initializeScheduledDigests,
 } from "./index";
 import { logger } from "../config/logger";
+import { chatbotTurns } from "@dragons/db/schema";
 import {
   setupTestDb,
   resetTestDb,
@@ -277,6 +278,20 @@ async function seedProbetraining(mail: string, createdDaysAgo: number): Promise<
     [mail, new Date(Date.now() - createdDaysAgo * DAY_MS)],
   );
   return mail;
+}
+
+async function seedChatbotTurn(question: string, createdDaysAgo: number): Promise<void> {
+  await ctx.client.query(
+    `INSERT INTO chatbot_turns (question, unanswered, created_at) VALUES ($1, true, $2)`,
+    [question, new Date(Date.now() - createdDaysAgo * DAY_MS)],
+  );
+}
+
+async function chatbotQuestions(): Promise<string[]> {
+  const r = await ctx.client.query<{ question: string }>(
+    `SELECT question FROM chatbot_turns ORDER BY question`,
+  );
+  return r.rows.map((row) => row.question);
 }
 
 async function probetrainingMails(): Promise<string[]> {
@@ -450,6 +465,43 @@ describe("initializeWorkers", () => {
 
     expect(await probetrainingMails()).toEqual(["fresh@example.org"]);
     expect(logger.info).toHaveBeenCalledWith({ count: 1 }, "Cleaned up old probetraining submissions");
+  });
+
+  it("runs cleanup of old chatbot turns", async () => {
+    await seedChatbotTurn("stale", 91);
+    await seedChatbotTurn("fresh", 1);
+
+    await initializeWorkers();
+
+    expect(await chatbotQuestions()).toEqual(["fresh"]);
+    expect(logger.info).toHaveBeenCalledWith({ count: 1 }, "Cleaned up old chatbot turns");
+  });
+
+  it("logs and carries on when the chatbot turn cleanup fails", async () => {
+    const realDb = ctx.db as unknown as Record<string, unknown> & { delete: (t: unknown) => unknown };
+    dbHolder.ref = new Proxy(realDb, {
+      get(target, prop) {
+        if (prop === "delete") {
+          return (table: unknown) => {
+            if (table === chatbotTurns) throw new Error("DB error");
+            return target.delete(table);
+          };
+        }
+        return target[prop as string];
+      },
+    });
+
+    try {
+      await initializeWorkers();
+    } finally {
+      dbHolder.ref = ctx.db;
+    }
+
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.any(Error) }),
+      "Failed to cleanup old chatbot turns",
+    );
+    expect(mockInitScheduledJobs).toHaveBeenCalled();
   });
 
   it("continues if cleanup fails", async () => {

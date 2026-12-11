@@ -51,6 +51,7 @@ function mockApi() {
       getTask: rec("boards.getTask"),
     },
     seasons: { list: rec("seasons.list"), getLeagues: rec("seasons.getLeagues") },
+    assistant: { unanswered: rec("assistant.unanswered") },
   } as unknown as Api;
   return { api, calls };
 }
@@ -547,5 +548,14 @@ describe("makeQueries", () => {
     expect(q.key).toBe("/admin/seasons/4/leagues");
     await q.fetcher();
     expect(calls[0]).toEqual({ method: "seasons.getLeagues", args: [4] });
+  });
+
+  // --- club assistant ---
+  it("chatbotUnanswered(limit, offset): key + dispatch to assistant.unanswered()", async () => {
+    const { api, calls } = mockApi();
+    const q = makeQueries(api).chatbotUnanswered(50, 100);
+    expect(q.key).toBe("/admin/assistant/unanswered?limit=50&offset=100");
+    await q.fetcher();
+    expect(calls[0]).toEqual({ method: "assistant.unanswered", args: [{ limit: 50, offset: 100 }] });
   });
 });

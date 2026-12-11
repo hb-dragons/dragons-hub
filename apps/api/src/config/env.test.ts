@@ -316,6 +316,12 @@ describe("CHATBOT_* env", () => {
     );
   });
 
+  it("keeps logged chatbot turns 90 days unless told otherwise", () => {
+    expect(envSchema.parse(baseEnv).CHATBOT_TURN_RETENTION_DAYS).toBe(90);
+    expect(envSchema.parse({ ...baseEnv, CHATBOT_TURN_RETENTION_DAYS: "30" }).CHATBOT_TURN_RETENTION_DAYS).toBe(30);
+    expect(envSchema.safeParse({ ...baseEnv, CHATBOT_TURN_RETENTION_DAYS: "0" }).success).toBe(false);
+  });
+
   it("accepts CHATBOT_ENABLED=true with the key present", () => {
     const parsed = envSchema.parse({ ...baseEnv, CHATBOT_ENABLED: "true", GOOGLE_GENERATIVE_AI_API_KEY: "k" });
     expect(parsed.CHATBOT_ENABLED).toBe(true);

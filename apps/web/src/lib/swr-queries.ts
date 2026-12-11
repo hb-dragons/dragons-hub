@@ -208,6 +208,11 @@ export function makeQueries(api: Api) {
       key: SWR_KEYS.seasonLeagues(seasonId),
       fetcher: () => api.seasons.getLeagues(seasonId),
     }),
+    // club assistant
+    chatbotUnanswered: (limit: number, offset: number) => ({
+      key: SWR_KEYS.chatbotUnanswered(limit, offset),
+      fetcher: () => api.assistant.unanswered({ limit, offset }),
+    }),
   } as const;
 }
 

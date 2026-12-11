@@ -307,7 +307,12 @@ export {
   type NotificationTestSendBody,
 } from "./notification-test";
 
-export { qaChatBodySchema, type QaChatBody } from "./qa";
+export {
+  qaChatBodySchema,
+  chatbotUnansweredQuerySchema,
+  type QaChatBody,
+  type ChatbotUnansweredQuery,
+} from "./qa";
 
 export {
   unsubscribeQuerySchema,

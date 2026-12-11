@@ -6,7 +6,9 @@ import { localStorage } from "@/lib/local-storage";
  * (Google Gemini), may be wrong, and that no other person's personal data
  * belongs in the chat — and acknowledges it explicitly. ADR 0005.
  */
-export const AI_NOTICE_KEY = "assistant_ai_notice_ack";
+// `_v2` since the notice started saying that questions are stored (#430):
+// a new key shows the changed text once to everyone who acknowledged the old one.
+export const AI_NOTICE_KEY = "assistant_ai_notice_ack_v2";
 
 export type AiNoticeState = "pending" | "show" | "hidden";
 

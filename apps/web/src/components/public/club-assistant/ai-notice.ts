@@ -5,7 +5,9 @@
  * and acknowledges it explicitly. ADR 0005. The native app keeps the same flag
  * under the same key in its own storage.
  */
-export const AI_NOTICE_KEY = "assistant_ai_notice_ack";
+// `_v2` since the notice started saying that questions are stored (#430):
+// a new key shows the changed text once to everyone who acknowledged the old one.
+export const AI_NOTICE_KEY = "assistant_ai_notice_ack_v2";
 
 export type AiNoticeState = "pending" | "show" | "hidden";
 

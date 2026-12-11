@@ -122,4 +122,6 @@ export const SWR_KEYS = {
     `/referee/games/by-api-match/${apiMatchId}`,
   seasons: "/admin/seasons",
   seasonLeagues: (seasonId: number) => `/admin/seasons/${seasonId}/leagues`,
+  chatbotUnanswered: (limit: number, offset: number) =>
+    `/admin/assistant/unanswered?limit=${limit}&offset=${offset}`,
 } as const;

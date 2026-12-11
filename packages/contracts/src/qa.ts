@@ -33,3 +33,11 @@ export const qaChatBodySchema = chatBodySchema({
 });
 
 export type QaChatBody = z.infer<typeof qaChatBodySchema>;
+
+/** `GET /admin/assistant/unanswered`: paging over the unanswered backlog. */
+export const chatbotUnansweredQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+export type ChatbotUnansweredQuery = z.input<typeof chatbotUnansweredQuerySchema>;

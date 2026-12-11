@@ -175,6 +175,7 @@ WAHA_SESSION=default              # WAHA session name for whatsapp_group deliver
 SYNC_RUN_RETENTION_DAYS=90        # sync_runs rows older than this are pruned
 DOMAIN_EVENT_RETENTION_DAYS=365   # domain_events rows older than this are pruned
 PROBETRAINING_RETENTION_DAYS=180  # probetraining_submissions rows older than this are pruned
+CHATBOT_TURN_RETENTION_DAYS=90    # chatbot_turns rows (logged assistant questions) older than this are pruned
 VERBOSE_ERRORS=false              # true returns error detail in API responses; keep false in production
 CHATBOT_ENABLED=false             # set true to enable the members-only club Q&A assistant; requires GOOGLE_GENERATIVE_AI_API_KEY
 CHATBOT_MODEL=gemini-2.5-flash    # AI SDK model ID for the club Q&A assistant

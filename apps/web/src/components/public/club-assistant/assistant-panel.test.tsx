@@ -195,11 +195,11 @@ describe("<AssistantPanel> AI notice", () => {
     expect(screen.getByText("Hi!")).toBeInTheDocument();
     expect(screen.queryByText("You are chatting with an AI")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
-    expect(window.localStorage.getItem("assistant_ai_notice_ack")).toBe("1");
+    expect(window.localStorage.getItem("assistant_ai_notice_ack_v2")).toBe("1");
   });
 
   it("goes straight to the greeting when the notice was acknowledged earlier", () => {
-    window.localStorage.setItem("assistant_ai_notice_ack", "1");
+    window.localStorage.setItem("assistant_ai_notice_ack_v2", "1");
     render(wrap(<AssistantPanel onClose={vi.fn()} />));
     expect(screen.getByText("Hi!")).toBeInTheDocument();
     expect(screen.queryByText("You are chatting with an AI")).not.toBeInTheDocument();
