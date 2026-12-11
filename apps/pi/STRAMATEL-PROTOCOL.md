@@ -101,21 +101,31 @@ framing the **second C block is a different, non-scoreboard "companion" block**
 that shares the type-C signature (`C3 00 20 F6`, possession `FB`) but is laid
 out differently:
 
-- Its **clock minutes-tens cell** (possession+1) carries a **possession-arrow
-  byte** — `FB` none / `EB` left / `DB` right — instead of a digit/blank. These
-  are above the type-C payload alphabet (`0x8D`–`0xBF`), which a real board
-  never places in the clock field.
+- Its **first clock cell** (possession+1) mirrors the clock's leading digit in a
+  different encoding, `(0xF - digit) << 4 | 0xB`: `FB` blank, `EB` 1, `CB` 3,
+  `BB` 4, `AB` 5 (all seen in the timed capture of 2026-12-11; `DB` for 2 was
+  seen earlier). This cell was first read as a possession arrow, because the
+  only values captured then were `FB`, `EB` and `DB`.
 - Its **score and period cells are blank** (`BF`), so they decode to 0.
 - Its **timeout-active flag is raised** (`9F`).
 
 Decoded with the lenient digit reader the companion looks like a bogus board:
-`00:SS`, period 0, timeout active, with only the seconds matching the real
-clock. Because the decoder picks the newest type-C block in a buffer, a live
-feed alternates between the real board and this phantom, flickering the minutes
-(→ `00`), period (→ blank), and timeout indicator. **The decoder rejects a
-type-C block whose clock minutes-tens cell is above `0xBF`** (a possession byte
-in the clock field marks the companion) — see `decodeSegmentBlock`. The
-shot-clock prefix decode is unaffected: the companion's prefix carries valid
+period 0, 0–0, timeout active, with only the trailing clock digits matching the
+real clock. Because the decoder picks the newest type-C block in a buffer, a
+live feed alternates between the real board and this phantom. **The decoder
+rejects a type-C block when either holds** (see `decodeSegmentBlock`):
+
+1. its first clock cell is above `0xBF` — the mirror byte for a leading digit of
+   0 to 3, which a real board never places in the clock field;
+2. both score-units cells are blank — a real board always shows at least `0`
+   for each team.
+
+The second rule exists because the first one misses `BB` and `AB`: with a
+leading 4 or 5 (59.9 down to 40.0 at the end of every quarter, and a pregame
+countdown between 59:59 and 40:00) the phantom used to get through, and the
+live board flickered to "period 0, 0–0, timeout" several times a second.
+
+The shot-clock prefix decode is unaffected: the companion's prefix carries valid
 shot data and is still scanned for carry-forward.
 
 ## Segment table
@@ -237,6 +247,12 @@ bytes 25–48, where it was originally guessed.
 The prefix carries shot data on only **~10% of frames**. The other ~90% carry a
 2-byte prefix with no shot data, so the ingest layer carries the last decoded
 value forward across frames (see **Carry-forward** below).
+
+With the shot-clock display **switched off** the panel sends no shot data at
+all: every frame has the 2-byte prefix (timed capture, 2026-12-11: 60 s without
+one long prefix, then one a second as soon as the display came on). The ingest
+therefore carries a value forward for at most 5 s (`SHOT_CLOCK_CARRY_MS`, against
+`live_scoreboards.shot_clock_seen_at`) and reports `shotClock: null` after that.
 
 Prefix **byte 0** flickers between `0x18` / `0x30` / `0x38` and is ignored.
 The decoded value lives in bytes 1–3.

@@ -22,7 +22,17 @@ export interface IngestResult {
 export interface IngestInput {
   deviceId: string;
   hex: string;
+  /** When the POST was received. Defaults to the current time. */
+  now?: Date;
 }
+
+/**
+ * How long the last shot-clock value is carried forward without a fresh one.
+ * With the SC24 display on, a shot value arrives about once a second; with it
+ * off, none arrives at all. Five seconds rides out a slow upload and still
+ * clears the number soon after the display goes dark.
+ */
+const SHOT_CLOCK_CARRY_MS = 5_000;
 
 const DEDUPE_KEYS = [
   "scoreHome",
@@ -53,6 +63,7 @@ export function snapshotsDiffer(
 export async function processIngest({
   deviceId,
   hex,
+  now = new Date(),
 }: IngestInput): Promise<IngestResult> {
   let buf: Buffer;
   try {
@@ -74,6 +85,10 @@ export async function processIngest({
   if (!decodedResult && !latestShot) {
     return { ok: true, changed: false, snapshotId: null };
   }
+  // Whether this POST carried a shot value of its own. Read here, before the
+  // carry-forward below writes the previous value into the decoded snapshot.
+  const freshShot =
+    latestShot !== null || (decodedResult?.snapshot.shotClock ?? null) !== null;
 
   const result = await getDb().transaction(async (tx) => {
     const [existing] = await tx
@@ -87,12 +102,17 @@ export async function processIngest({
     if (decodedResult) {
       ({ frame, snapshot: decoded } = decodedResult);
       // Shot clock is absent on ~90% of frames; carry the last known value
-      // forward, and infer "running" from a decreasing value (the per-frame flag
-      // is unreliable on 7-byte prefixes — see the shot-clock decoder).
+      // forward while it is recent, and infer "running" from a decreasing value
+      // (the per-frame flag is unreliable on 7-byte prefixes — see the
+      // shot-clock decoder). Once no value has arrived for SHOT_CLOCK_CARRY_MS
+      // the display is off, and the value stays null.
       if (decoded.shotClock === null && existing) {
-        decoded.shotClock = existing.shotClock;
-        decoded.shotClockText = existing.shotClockText;
-        decoded.shotClockRunning = existing.shotClockRunning;
+        const seenAt = existing.shotClockSeenAt;
+        if (seenAt && now.getTime() - seenAt.getTime() <= SHOT_CLOCK_CARRY_MS) {
+          decoded.shotClock = existing.shotClock;
+          decoded.shotClockText = existing.shotClockText;
+          decoded.shotClockRunning = existing.shotClockRunning;
+        }
       } else if (decoded.shotClock !== null && existing?.shotClock != null) {
         const decreased = decoded.shotClock < existing.shotClock;
         decoded.shotClockRunning = decreased || decoded.shotClockRunning;
@@ -125,7 +145,8 @@ export async function processIngest({
       return {
         changed: false,
         snapshotId: null,
-        lastFrameAt: new Date().toISOString(),
+        lastFrameAt: now.toISOString(),
+        shotClockSeenAt: null,
         decoded: null,
         broadcastRelevant: false,
       };
@@ -147,12 +168,17 @@ export async function processIngest({
       snapshotId = row!.id;
     }
 
-    const now = new Date();
+    // A fresh shot value came with this POST when the buffer held a shot
+    // frame; otherwise the previous sighting stands.
+    const shotClockSeenAt = freshShot
+      ? now
+      : (existing?.shotClockSeenAt ?? null);
     await tx
       .insert(liveScoreboards)
       .values({
         deviceId,
         ...decoded,
+        shotClockSeenAt,
         panelName: deviceId,
         lastFrameAt: now,
         updatedAt: now,
@@ -161,6 +187,7 @@ export async function processIngest({
         target: liveScoreboards.deviceId,
         set: {
           ...decoded,
+          shotClockSeenAt,
           panelName: deviceId,
           lastFrameAt: now,
           updatedAt: now,
@@ -171,6 +198,7 @@ export async function processIngest({
       changed,
       snapshotId,
       lastFrameAt: now.toISOString(),
+      shotClockSeenAt,
       decoded,
       broadcastRelevant,
     };
@@ -203,12 +231,12 @@ export async function processIngest({
       .where(eq(broadcastConfigs.deviceId, deviceId))
       .limit(1);
     if (cfgRow?.isLive === true && result.broadcastRelevant) {
-      const now = new Date(result.lastFrameAt);
       await publishBroadcastForDevice(deviceId, {
         config: rowToConfig(cfgRow),
         scoreboardRow: {
           deviceId,
           ...decoded,
+          shotClockSeenAt: result.shotClockSeenAt,
           panelName: deviceId,
           lastFrameAt: now,
           updatedAt: now,

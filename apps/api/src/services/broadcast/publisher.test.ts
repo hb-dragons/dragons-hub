@@ -233,6 +233,7 @@ describe("buildBroadcastState", () => {
       shotClock: 18,
       shotClockText: "18",
       shotClockRunning: false,
+      shotClockSeenAt: null,
       timeoutActive: false,
       timeoutDuration: "",
       panelName: "d1",

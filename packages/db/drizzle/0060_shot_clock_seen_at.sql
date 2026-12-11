@@ -1,0 +1,1 @@
+ALTER TABLE "live_scoreboards" ADD COLUMN "shot_clock_seen_at" timestamp with time zone;

@@ -26,6 +26,10 @@ export const liveScoreboards = pgTable("live_scoreboards", {
   shotClock: real("shot_clock"),
   shotClockText: text("shot_clock_text").notNull().default(""),
   shotClockRunning: boolean("shot_clock_running").notNull().default(false),
+  // When a frame last carried a shot value. The panel sends one about once a
+  // second while the shot-clock display is on and none while it is off, so the
+  // ingest blanks the carried value once this is too old. See ingest.ts.
+  shotClockSeenAt: timestamp("shot_clock_seen_at", { withTimezone: true }),
   timeoutActive: boolean("timeout_active").notNull().default(false),
   timeoutDuration: text("timeout_duration").notNull().default(""),
   panelName: text("panel_name"),
