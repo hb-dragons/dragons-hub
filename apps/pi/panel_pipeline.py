@@ -2,12 +2,16 @@
 #
 # Everything between "bytes came off the serial port" and "this is the body and
 # these are the headers of the POST" lives here, with no serial port, no socket
-# and no globals, so it can be exercised by tests. Panel2Net.py keeps the I/O
-# loop, the retry/baudrate handling and the logging.
+# and no globals, so it can be exercised by tests. Panel2Net.py keeps the serial
+# loop, the retry/baudrate handling, the HTTPS connection and the logging.
+#
+# The hand-over between the serial reader and the uploader (UploadQueue,
+# upload_once) lives here too, with the POST itself injected.
 #
 # Frame layouts are documented in STRAMATEL-PROTOCOL.md.
 
 import binascii
+import threading
 
 # Panel signatures, expressed in the uppercase ASCII-hex domain the classifier
 # works in (two characters per serial byte).
@@ -24,6 +28,14 @@ SWISSTIMING_END = b'03'
 
 # Serial reads are this many bytes at a time in the Panel2Net loop.
 READ_SIZE = 128
+
+# Most hex characters one POST may carry. The ingest route rejects bodies over
+# 8 KiB; 6000 characters is 3000 serial bytes, about 1.5 s of panel output.
+MAX_UPLOAD_CHARS = 6000
+# After this many consecutive failed POSTs the uploader pauses, so a dead
+# network or a rejected key does not spin the radio.
+FAIL_STREAK_LIMIT = 5
+FAIL_BACKOFF_SECONDS = 5
 
 
 class FrameResult:
@@ -159,6 +171,91 @@ def replay(data, chunk_size=READ_SIZE):
         remainder_hex = frame.remainder_hex
         if frame.should_post and frame.body != b'':
             yield frame.body
+
+
+class UploadQueue:
+    """Hand-over from the serial reader to the uploader: bounded, newest wins.
+
+    The reader thread puts every POST body it extracts; the uploader takes all
+    of them at once and sends them as a single body. Every body starts at a
+    frame sync and ends at a frame terminator, so the concatenation is still a
+    clean run of frames, and the API decodes the newest one in it.
+
+    This is what keeps a slow uplink from stalling the scoreboard. One loop used
+    to read 128 bytes and then block on the POST. The panel emits 128 bytes every
+    67 ms, so any round-trip longer than that (a phone hotspot, always) left the
+    serial buffer growing until it was flushed: the server received state up to
+    a second old, then lost a second of it, over and over. With the queue the
+    reader never waits on the network, and a POST always ends with the newest
+    frame read. When the uplink cannot keep up, the oldest bodies are dropped;
+    each frame carries the whole board, so nothing but staleness is lost.
+    """
+
+    def __init__(self, max_chars=MAX_UPLOAD_CHARS):
+        self.max_chars = max_chars
+        self.dropped = 0
+        self._bodies = []
+        self._chars = 0
+        self._ready = threading.Condition()
+
+    def put(self, body):
+        if not body:
+            return
+        with self._ready:
+            self._bodies.append(body)
+            self._chars += len(body)
+            while self._chars > self.max_chars and len(self._bodies) > 1:
+                self._chars -= len(self._bodies.pop(0))
+                self.dropped += 1
+            self._ready.notify()
+
+    def take(self, timeout=None):
+        """Everything queued, as one body. Waits up to `timeout` seconds for the
+        first body; returns b'' when nothing arrived."""
+        with self._ready:
+            if not self._bodies:
+                self._ready.wait(timeout)
+            body = b''.join(self._bodies)
+            self._bodies = []
+            self._chars = 0
+            return body
+
+
+class UploadState:
+    """Counters the upload loop keeps between POSTs."""
+
+    __slots__ = ('fail_streak', 'request_count')
+
+    def __init__(self):
+        self.fail_streak = 0
+        self.request_count = 0
+
+
+def upload_once(queue, post, state, sleep, timeout=1.0):
+    """Send whatever the reader has queued. Returns the HTTP status, or None
+    when there was nothing to send or the POST raised.
+
+    `post(body)` returns the HTTP status and may raise OSError or
+    http.client.HTTPException. A failed body is dropped, not resent: by the time
+    a retry could go out the reader has queued newer state, and sending the old
+    body first would put stale numbers on screen after fresh ones.
+    """
+    body = queue.take(timeout)
+    if not body:
+        return None
+    status = None
+    try:
+        status = post(body)
+    except Exception:  # the caller's post() logs; nothing here may kill the loop
+        pass
+    state.request_count += 1
+    if status == 200:
+        state.fail_streak = 0
+        return status
+    state.fail_streak += 1
+    if state.fail_streak >= FAIL_STREAK_LIMIT and state.fail_streak % FAIL_STREAK_LIMIT == 0:
+        sleep(FAIL_BACKOFF_SECONDS)
+    return status
 
 
 def build_headers(device_id, scoreboard_key):
