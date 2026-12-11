@@ -1,5 +1,8 @@
 import { describe, expect, it, vi, beforeAll, beforeEach, afterAll } from "vitest";
 
+// A non-Berlin zone, so a Berlin-day bug cannot pass by matching the host clock.
+vi.stubEnv("TZ", "America/Los_Angeles");
+
 const dbHolder = vi.hoisted(() => ({ ref: null as unknown }));
 
 vi.mock("../../config/database", () => ({
@@ -66,6 +69,7 @@ interface GameSpec {
   venueId?: number;
   venueNameOverride?: string;
   cancelled?: boolean;
+  forfeited?: boolean;
   internalNotes?: string;
 }
 
@@ -74,8 +78,8 @@ const game = (g: GameSpec) =>
   one(
     `INSERT INTO matches (api_match_id, match_no, match_day, kickoff_date, kickoff_time,
        home_team_api_id, guest_team_api_id, league_id, home_score, guest_score, venue_id,
-       venue_name_override, is_cancelled, internal_notes)
-     VALUES ($1, $1, 1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+       venue_name_override, is_cancelled, internal_notes, is_forfeited)
+     VALUES ($1, $1, 1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
     [
       nextMatchId++,
       g.date,
@@ -89,6 +93,7 @@ const game = (g: GameSpec) =>
       g.venueNameOverride ?? null,
       g.cancelled ?? false,
       g.internalNotes ?? null,
+      g.forfeited ?? false,
     ],
   );
 
@@ -136,6 +141,7 @@ describe("findClubMatches", () => {
           score: null,
           result: null,
           cancelled: false,
+          forfeited: false,
           rescheduled: false,
         },
       ],
@@ -280,7 +286,7 @@ describe("findClubMatches filters", () => {
 
     expect(JSON.stringify(g)).not.toContain("Schlüssel");
     expect(Object.keys(g!).sort()).toEqual(
-      ["cancelled", "date", "guest", "home", "id", "league", "rescheduled", "result", "score", "side", "time", "venue", "weekday"],
+      ["cancelled", "date", "forfeited", "guest", "home", "id", "league", "rescheduled", "result", "score", "side", "time", "venue", "weekday"],
     );
   });
 });
@@ -316,6 +322,25 @@ describe("getClubRecord", () => {
       pointsFor: 155,
       pointsAgainst: 150,
     });
+  });
+
+  it("counts a forfeit like the league table and skips a level placeholder score", async () => {
+    const { leagueId } = await seedClub();
+    await game({ home: HERREN, guest: RIVAL, date: "2026-01-03", leagueId, score: [20, 0], forfeited: true });
+    await game({ home: HERREN, guest: RIVAL, date: "2026-01-10", leagueId, score: [0, 0] });
+
+    expect(await getClubRecord({}, NOW)).toEqual({
+      games: 1,
+      wins: 1,
+      losses: 0,
+      pointsFor: 20,
+      pointsAgainst: 0,
+    });
+    const games = (await findClubMatches({ status: "played" }, NOW)).games;
+    expect(games.map((g) => [g.date, g.result, g.forfeited])).toEqual([
+      ["2026-01-10", null, false],
+      ["2026-01-03", "W", true],
+    ]);
   });
 
   it("counts a game between two own teams once per side for the club", async () => {

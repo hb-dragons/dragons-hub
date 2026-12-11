@@ -54,6 +54,8 @@ interface FoundMatch {
   /** The own team's result; null before the game and for a club-internal game. */
   result: "W" | "L" | null;
   cancelled: boolean;
+  /** Decided at the table, not on court; it still counts in the league table. */
+  forfeited: boolean;
   /** Moved away from the federation's date or time. */
   rescheduled: boolean;
 }
@@ -103,7 +105,11 @@ function selectGames() {
       league: leagues.name,
       venue: venueLabel,
       isCancelled: matches.isCancelled,
+      isForfeited: matches.isForfeited,
       publicComment: matches.publicComment,
+      // Rows matching the WHERE before LIMIT: one query, so the total can
+      // never disagree with the rows about joins or filters.
+      total: sql<number>`(count(*) over ())::int`,
     })
     .from(matches)
     .innerJoin(homeTeam, eq(matches.homeTeamApiId, homeTeam.apiTeamPermanentId))
@@ -167,11 +173,20 @@ function ownSides(row: GameRow, q: Pick<MatchFinderQuery, "teamApiId" | "side">)
   return (q.side ? [q.side] : (["home", "away"] as const)).filter(isOwn);
 }
 
-function resultFor(row: GameRow, side: MatchSide): "W" | "L" | null {
+/** The own side's points first, or null before a final score. */
+function scoresFor(row: GameRow, side: MatchSide): [own: number, other: number] | null {
   if (row.homeScore === null || row.guestScore === null) return null;
-  const [own, other] =
-    side === "home" ? [row.homeScore, row.guestScore] : [row.guestScore, row.homeScore];
-  return own > other ? "W" : "L";
+  return side === "home" ? [row.homeScore, row.guestScore] : [row.guestScore, row.homeScore];
+}
+
+/**
+ * W or L from the own side. A level score has no result: basketball has no
+ * draws, so it can only be a placeholder the federation has not finalised.
+ */
+function resultFor(row: GameRow, side: MatchSide): "W" | "L" | null {
+  const scores = scoresFor(row, side);
+  if (!scores || scores[0] === scores[1]) return null;
+  return scores[0] > scores[1] ? "W" : "L";
 }
 
 /** Of `ids`, the games whose kickoff the club moved by a local override. */
@@ -202,22 +217,12 @@ export async function findClubMatches(
   const where = and(...(await conditionsFor(q, now)));
   const order = q.status === "played" ? desc : asc;
 
-  const [rows, [count]] = await Promise.all([
-    selectGames()
-      .where(where)
-      .orderBy(order(matches.kickoffDate), order(matches.kickoffTime), asc(matches.id))
-      .limit(limit),
-    getDb()
-      .select({ n: sql<number>`count(*)::int` })
-      .from(matches)
-      .innerJoin(homeTeam, eq(matches.homeTeamApiId, homeTeam.apiTeamPermanentId))
-      .innerJoin(guestTeam, eq(matches.guestTeamApiId, guestTeam.apiTeamPermanentId))
-      .leftJoin(leagues, eq(matches.leagueId, leagues.id))
-      .leftJoin(venues, eq(matches.venueId, venues.id))
-      .where(where),
-  ]);
+  const rows = await selectGames()
+    .where(where)
+    .orderBy(order(matches.kickoffDate), order(matches.kickoffTime), asc(matches.id))
+    .limit(limit);
   const moved = await movedMatchIds(rows.map((r) => r.id));
-  const total = count?.n ?? 0;
+  const total = rows[0]?.total ?? 0;
 
   const games = rows.map((row): FoundMatch => {
     const sides = ownSides(row, q);
@@ -235,6 +240,7 @@ export async function findClubMatches(
       score: row.homeScore === null || row.guestScore === null ? null : `${row.homeScore}:${row.guestScore}`,
       result: side === "both" ? null : resultFor(row, side),
       cancelled: row.isCancelled,
+      forfeited: row.isForfeited,
       // The public site greys out a game whose comment says "verlegt"; a local
       // kickoff override is the same fact recorded by the club itself.
       rescheduled: moved.has(row.id) || Boolean(row.publicComment?.includes("verlegt")),
@@ -245,7 +251,8 @@ export async function findClubMatches(
 
 /**
  * Wins, losses and points over the played, non-cancelled games of a query,
- * counted on the server so the model never adds up a list itself. A game
+ * counted on the server so the model never adds up a list itself. Forfeits
+ * count as the league table counts them; a level score does not count. A game
  * between two own teams counts once per own side the query covers: for the
  * whole club it is one win and one loss.
  */
@@ -259,10 +266,11 @@ export async function getClubRecord(
   const record: ClubRecord = { games: 0, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 };
   for (const row of rows) {
     for (const side of ownSides(row, q)) {
-      const [own, other] =
-        side === "home" ? [row.homeScore!, row.guestScore!] : [row.guestScore!, row.homeScore!];
+      const result = resultFor(row, side);
+      if (!result) continue;
+      const [own, other] = scoresFor(row, side)!;
       record.games++;
-      if (own > other) record.wins++;
+      if (result === "W") record.wins++;
       else record.losses++;
       record.pointsFor += own;
       record.pointsAgainst += other;

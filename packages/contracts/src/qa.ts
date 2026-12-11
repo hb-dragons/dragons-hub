@@ -13,9 +13,9 @@ import { chatBodySchema } from "./chat-body";
  *   + 1 `text` + 1 `reasoning` = 7 parts
  *
  * 5 steps x 7 = 35. The bound only ever moves with the tool list: a client
- * still holding an older, smaller message stays valid. The earlier value of 20 was a deliberate under-estimate,
- * kept on the grounds that a three-tool club-info chat does not fan out that far
- * in practice. That traded a cheap number for an expensive failure: a rejected
+ * still holding an older, smaller message stays valid. The earlier value of 20
+ * was a deliberate under-estimate, kept on the grounds that a three-tool
+ * club-info chat does not fan out that far in practice. That traded a cheap number for an expensive failure: a rejected
  * assistant message is unrecoverable from the client — `useChat` keeps it in
  * state and `DefaultChatTransport` re-sends the whole list every turn, so the
  * chat 400s on every subsequent send until the page reloads. The tighter bound
