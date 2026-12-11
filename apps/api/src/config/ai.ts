@@ -15,7 +15,7 @@ function provider() {
 }
 
 export function chatbotModel(): LanguageModel {
-  // Configurable via CHATBOT_MODEL (default gemini-2.5-flash). To support Claude later,
+  // Configurable via CHATBOT_MODEL (default gemini-3.8-flash). To support Claude later,
   // branch on the model-id prefix here and use @ai-sdk/anthropic for "claude-*".
   return provider()(env.CHATBOT_MODEL);
 }

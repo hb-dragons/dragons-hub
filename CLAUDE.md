@@ -177,7 +177,7 @@ DOMAIN_EVENT_RETENTION_DAYS=365   # domain_events rows older than this are prune
 PROBETRAINING_RETENTION_DAYS=180  # probetraining_submissions rows older than this are pruned
 VERBOSE_ERRORS=false              # true returns error detail in API responses; keep false in production
 CHATBOT_ENABLED=false             # set true to enable the members-only club Q&A assistant; requires GOOGLE_GENERATIVE_AI_API_KEY
-CHATBOT_MODEL=gemini-2.5-flash    # AI SDK model ID for the club Q&A assistant
+CHATBOT_MODEL=gemini-3.8-flash    # AI SDK model ID for the club Q&A assistant
 ```
 
 Optional with no default — the dependent feature stays off when unset:

@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({
   streamText: vi.fn(),
   stepCountIs: vi.fn((n: number) => ({ stepCountIs: n })),
   convertToModelMessages: vi.fn((x: unknown) => x),
-  chatbotModel: vi.fn(() => ({ id: "gemini-2.5-flash" })),
+  chatbotModel: vi.fn(() => ({ id: "gemini-3.8-flash" })),
   toAiSdkTools: vi.fn(() => ({ get_dashboard: {}, get_standings: {}, list_matches: {} })),
 }));
 vi.mock("ai", () => ({ streamText: m.streamText, stepCountIs: m.stepCountIs, convertToModelMessages: m.convertToModelMessages }));
