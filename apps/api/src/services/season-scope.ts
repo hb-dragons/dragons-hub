@@ -19,3 +19,12 @@ export async function withActiveSeason<T>(
   if (seasonId === null) return empty;
   return fn(seasonId);
 }
+
+/**
+ * The active season id, or {@link NO_SEASON} when none is active, for a query
+ * that filters on the id directly and must match nothing rather than fall back
+ * to every season.
+ */
+export async function activeSeasonIdOrNone(): Promise<number> {
+  return (await getActiveSeasonId()) ?? NO_SEASON;
+}

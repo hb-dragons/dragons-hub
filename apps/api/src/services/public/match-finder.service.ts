@@ -5,8 +5,8 @@ import { leagues, matches, matchOverrides, teamEntries, teams, venues } from "@d
 import { clubWeekdayName, teamDisplayName, todayInClubZone } from "@dragons/shared";
 import type { ClubWeekday } from "@dragons/shared";
 import { getDb } from "../../config/database";
-import { getActiveSeasonId } from "../admin/season.service";
-import { NO_SEASON } from "../season-scope";
+import { escapeLikePattern } from "../utils/sql";
+import { activeSeasonIdOrNone } from "../season-scope";
 
 /**
  * The club's games, read for the club assistant.
@@ -143,11 +143,11 @@ async function conditionsFor(q: MatchFinderQuery, now: Date): Promise<SQL[]> {
   conditions.push(or(...sides.map((s) => ownSideCondition(s, q.teamApiId)))!);
 
   if (q.dateFrom === undefined && q.dateTo === undefined) {
-    conditions.push(eq(leagues.seasonRefId, (await getActiveSeasonId()) ?? NO_SEASON));
+    conditions.push(eq(leagues.seasonRefId, await activeSeasonIdOrNone()));
   }
   if (q.dateFrom) conditions.push(gte(matches.kickoffDate, q.dateFrom));
   if (q.dateTo) conditions.push(lte(matches.kickoffDate, q.dateTo));
-  if (q.venue) conditions.push(ilike(venueLabel, `%${escapeLike(q.venue)}%`));
+  if (q.venue) conditions.push(ilike(venueLabel, `%${escapeLikePattern(q.venue)}%`));
   if (q.status === "played") {
     conditions.push(isNotNull(matches.homeScore), isNotNull(matches.guestScore));
   }
@@ -160,9 +160,6 @@ async function conditionsFor(q: MatchFinderQuery, now: Date): Promise<SQL[]> {
   return conditions;
 }
 
-function escapeLike(s: string): string {
-  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
 
 /** The own sides of a game a query asks about: one, or two for a club-internal game. */
 function ownSides(row: GameRow, q: Pick<MatchFinderQuery, "teamApiId" | "side">): MatchSide[] {
@@ -293,7 +290,7 @@ const STREAK_LOOKBACK = 60;
 /** A club team's recent results and current streak in the active season. */
 export async function getTeamForm(teamApiId: number, now: Date = new Date()): Promise<TeamForm> {
   const { games } = await findClubMatches({ teamApiId, status: "played" }, now, STREAK_LOOKBACK);
-  const decided = games.filter((g) => g.result !== null);
+  const decided = games.filter((g) => g.result !== null && !g.cancelled);
   const first = decided[0]?.result;
   if (!first) return { last: [], streak: null };
   const run = decided.findIndex((g) => g.result !== first);

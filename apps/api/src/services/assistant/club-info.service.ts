@@ -19,7 +19,7 @@ import {
 } from "@dragons/shared";
 import type { ClubWeekday, TeamStaffRole } from "@dragons/shared";
 import { getDb } from "../../config/database";
-import { getActiveSeasonId } from "../admin/season.service";
+import { escapeLikePattern } from "../utils/sql";
 import { withActiveSeason } from "../season-scope";
 
 /**
@@ -56,21 +56,21 @@ export async function findVenues(q: { matchId?: number; name?: string }): Promis
 
   let rows: Awaited<typeof select>;
   if (q.matchId !== undefined) {
-    const homeTeam = teams;
+    // Joined on either side: the game counts when one of its teams is ours.
     rows = await select
       .innerJoin(matches, eq(matches.venueId, venues.id))
       .innerJoin(
-        homeTeam,
+        teams,
         or(
-          eq(matches.homeTeamApiId, homeTeam.apiTeamPermanentId),
-          eq(matches.guestTeamApiId, homeTeam.apiTeamPermanentId),
+          eq(matches.homeTeamApiId, teams.apiTeamPermanentId),
+          eq(matches.guestTeamApiId, teams.apiTeamPermanentId),
         ),
       )
-      .where(and(eq(matches.id, q.matchId), eq(homeTeam.isOwnClub, true)))
+      .where(and(eq(matches.id, q.matchId), eq(teams.isOwnClub, true)))
       .limit(1);
   } else if (q.name) {
     rows = await select
-      .where(ilike(venues.name, `%${escapeLike(q.name)}%`))
+      .where(ilike(venues.name, `%${escapeLikePattern(q.name)}%`))
       .orderBy(asc(venues.name))
       .limit(VENUE_MATCH_LIMIT);
   } else {
@@ -92,9 +92,6 @@ function formatAddress(v: { street: string | null; postalCode: string | null; ci
   return [v.street, place].filter(Boolean).join(", ") || null;
 }
 
-function escapeLike(s: string): string {
-  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
 
 /* -------------------------------------------------------------- hall times */
 
@@ -132,7 +129,7 @@ export async function getHallTimes(
   const to = q.dateTo ?? plusDaysInClubZone(HALL_DAYS_DEFAULT_SPAN - 1, clubDayAnchor(from));
 
   const conditions = [gte(venueHallTimes.date, from), lte(venueHallTimes.date, to)];
-  if (q.venue) conditions.push(ilike(venues.name, `%${escapeLike(q.venue)}%`));
+  if (q.venue) conditions.push(ilike(venues.name, `%${escapeLikePattern(q.venue)}%`));
   if (q.teamApiId !== undefined) {
     const venueIds = await homeVenueIds(q.teamApiId);
     if (venueIds.length === 0) return { from, to, halls: [], moreResults: false };
@@ -176,15 +173,15 @@ export async function getHallTimes(
 }
 
 /** Venues a team played or plays its home games in during the active season. */
-async function homeVenueIds(teamApiId: number): Promise<number[]> {
-  const seasonId = await getActiveSeasonId();
-  if (seasonId === null) return [];
-  const rows = await getDb()
-    .selectDistinct({ venueId: matches.venueId })
-    .from(matches)
-    .innerJoin(leagues, eq(matches.leagueId, leagues.id))
-    .where(and(eq(matches.homeTeamApiId, teamApiId), eq(leagues.seasonRefId, seasonId)));
-  return rows.flatMap((r) => (r.venueId === null ? [] : [r.venueId]));
+function homeVenueIds(teamApiId: number): Promise<number[]> {
+  return withActiveSeason(async (seasonId) => {
+    const rows = await getDb()
+      .selectDistinct({ venueId: matches.venueId })
+      .from(matches)
+      .innerJoin(leagues, eq(matches.leagueId, leagues.id))
+      .where(and(eq(matches.homeTeamApiId, teamApiId), eq(leagues.seasonRefId, seasonId)));
+    return rows.flatMap((r) => (r.venueId === null ? [] : [r.venueId]));
+  }, []);
 }
 
 /* ------------------------------------------------------------------- staff */

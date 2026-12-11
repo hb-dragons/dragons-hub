@@ -24,13 +24,14 @@ const teamApiId = z
   .positive()
   .optional()
   .describe("One club team's teamApiId from the Club teams section; omit for the whole club.");
+const venueNamePart = z.string().min(2).max(100).optional().describe("Part of the venue name.");
 const side = z.enum(["home", "away"]).optional().describe("Only home games or only away games.");
 
 const findMatchesInput = z.object({
   ...periodFields,
   teamApiId,
   side,
-  venue: z.string().min(2).max(100).optional().describe("Part of the venue name."),
+  venue: venueNamePart,
   status: z
     .enum(["played", "upcoming"])
     .optional()
@@ -45,12 +46,12 @@ const oneTeam = z.object({
 
 const venueInput = z.object({
   matchId: z.number().int().positive().optional().describe("The id of a game from find_matches."),
-  name: z.string().min(2).max(100).optional().describe("Part of the venue name."),
+  name: venueNamePart,
 });
 
 const hallTimesInput = z.object({
   ...periodFields,
-  venue: z.string().min(2).max(100).optional().describe("Part of the venue name."),
+  venue: venueNamePart,
   teamApiId: teamApiId.describe("A club team's teamApiId: its home halls."),
 });
 

@@ -370,6 +370,7 @@ describe("getTeamForm", () => {
     ];
     for (const [date, score] of results) await game({ home: HERREN, guest: RIVAL, date, leagueId, score });
     await game({ home: U16, guest: RIVAL, date: "2025-12-13", leagueId, score: [10, 90] });
+    await game({ home: HERREN, guest: RIVAL, date: "2025-12-20", leagueId, score: [0, 20], cancelled: true });
     await game({ home: HERREN, guest: RIVAL, date: "2026-01-24", leagueId }); // upcoming
 
     const r = await getTeamForm(HERREN, NOW);
