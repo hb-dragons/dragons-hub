@@ -509,7 +509,8 @@
     "tools": {
       "get_standings": "Tabellen",
       "get_dashboard": "die Vereinsübersicht",
-      "list_matches": "Spiele",
+      "find_matches": "Spiele",
+      "get_record": "die Bilanz",
       "fallback": "Vereinsdaten"
     }
   },

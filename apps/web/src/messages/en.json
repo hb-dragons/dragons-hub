@@ -1731,7 +1731,8 @@
     "tools": {
       "get_standings": "standings",
       "get_dashboard": "the club overview",
-      "list_matches": "fixtures",
+      "find_matches": "fixtures",
+      "get_record": "the season record",
       "fallback": "club data"
     }
   },
