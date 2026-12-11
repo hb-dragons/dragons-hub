@@ -49,7 +49,7 @@ export function KnowledgeEntries() {
   // `undefined` = closed, `null` = create, an entry = edit.
   const [editing, setEditing] = useState<KnowledgeEntry | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<KnowledgeEntry | null>(null);
-  const [auditing, setAuditing] = useState<KnowledgeEntry | null>(null);
+  const [viewingAccess, setViewingAccess] = useState<KnowledgeEntry | null>(null);
 
   const entries = data ?? [];
   const teamName = (teamId: number) => {
@@ -132,7 +132,7 @@ export function KnowledgeEntries() {
                         size="icon"
                         variant="ghost"
                         aria-label={t("assistantAdmin.knowledge.access", { title: entry.title })}
-                        onClick={() => setAuditing(entry)}
+                        onClick={() => setViewingAccess(entry)}
                       >
                         <History className="size-4" />
                       </Button>
@@ -176,11 +176,11 @@ export function KnowledgeEntries() {
         />
       ) : null}
 
-      {auditing ? (
+      {viewingAccess ? (
         <KnowledgeAccessDialog
-          entry={auditing}
+          entry={viewingAccess}
           onOpenChange={(open) => {
-            if (!open) setAuditing(null);
+            if (!open) setViewingAccess(null);
           }}
         />
       ) : null}

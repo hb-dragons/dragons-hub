@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { todayInClubZone } from "@dragons/shared";
 import { defineTool, type ChatTool } from "../tool-kit";
-import { readSecretEntry } from "../../services/assistant/secret-knowledge.service";
+import {
+  readSecretEntry,
+  type SecretReaderIdentity,
+} from "../../services/assistant/secret-knowledge.service";
 import type { KnowledgeReader } from "../../services/assistant/knowledge.service";
 
 /**
@@ -20,13 +23,14 @@ export const SECRET_ENTRY_TOOL_NAME = "get_secret_entry";
 
 export function secretEntryTool(
   reader: KnowledgeReader,
-  who: { userId: string; userName: string | null },
-  now: () => Date = () => new Date(),
+  who: SecretReaderIdentity,
+  /** A fixed instant for the expiry check; the call's own time when omitted. */
+  now?: Date,
 ): ChatTool {
   return defineTool(
     SECRET_ENTRY_TOOL_NAME,
     "Read the value of one sensitive club entry listed under 'Sensitive club entries', by its id. Every read is logged.",
     z.strictObject({ entryId: z.number().int().positive() }),
-    (i) => readSecretEntry(reader, i.entryId, who, todayInClubZone(now())),
+    (i) => readSecretEntry(reader, i.entryId, who, todayInClubZone(now ?? new Date())),
   );
 }

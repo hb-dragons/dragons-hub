@@ -11,7 +11,7 @@ const m = vi.hoisted(() => ({
   hideToolChunks: vi.fn((s: unknown) => ({ filtered: s })),
   logChatbotTurn: vi.fn(),
   qaToolsFor: vi.fn((_user: unknown) => [] as unknown[]),
-  secretEntryTool: vi.fn((_reader: unknown, _who: unknown, _now?: () => Date) => ({ name: "get_secret_entry" })),
+  secretEntryTool: vi.fn((_reader: unknown, _who: unknown, _now?: Date) => ({ name: "get_secret_entry" })),
 }));
 vi.mock("ai", () => ({
   streamText: m.streamText,
@@ -103,9 +103,8 @@ describe("streamClubQaChat", () => {
     expect(m.secretEntryTool).toHaveBeenCalledWith(
       { roles: ["coach"], teamIds: [] },
       { userId: "u-kim", userName: "Kim Coach" },
-      expect.any(Function),
+      now,
     );
-    expect(m.secretEntryTool.mock.calls[0]![2]!()).toBe(now);
     expect(m.toAiSdkTools).toHaveBeenCalledWith([{ name: "report_unanswered" }, { name: "get_secret_entry" }]);
   });
 
@@ -124,6 +123,25 @@ describe("streamClubQaChat", () => {
     await streamClubQaChat({ messages: [], user: { role: "coach" } });
 
     expect(m.secretEntryTool).not.toHaveBeenCalled();
+  });
+
+  it("drops the sensitive titles from the prompt of a user without an id", async () => {
+    m.streamText.mockReturnValue({ toUIMessageStream: () => "ui-stream" });
+    const withTitle = {
+      season: null,
+      roster: [],
+      user: { name: "Kim", roles: ["coach"], teams: [] },
+      knowledge: [],
+      sensitiveTitles: [{ id: 3, title: "Schrank-PIN", category: "Halle" }],
+      reader: { roles: ["coach"], teamIds: [] },
+    };
+    m.loadQaPromptContext.mockResolvedValueOnce(withTitle).mockResolvedValueOnce(withTitle);
+
+    await streamClubQaChat({ messages: [], user: { role: "coach" } });
+    await streamClubQaChat({ messages: [], user: { id: "u-kim", role: "coach" } });
+
+    expect(m.streamText.mock.calls[0]![0].system).not.toContain("Schrank-PIN");
+    expect(m.streamText.mock.calls[1]![0].system).toContain("- [3] Schrank-PIN (Halle)");
   });
 
   it("names an unnamed coach by nothing rather than an empty string", async () => {

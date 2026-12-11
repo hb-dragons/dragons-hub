@@ -29,7 +29,10 @@ export async function streamClubQaChat(opts: {
   locale?: string;
   now?: Date;
 }): Promise<Response> {
-  const context = await loadQaPromptContext(opts.user, opts.now);
+  const loaded = await loadQaPromptContext(opts.user, opts.now);
+  // Without a session user id there is no one to audit, so no secret-entry
+  // tool; drop the titles with it so the prompt never names what it cannot fetch.
+  const context = opts.user.id ? loaded : { ...loaded, sensitiveTitles: [] };
   const result = streamText({
     model: chatbotModel(),
     system: buildClubQaSystemPrompt({ locale: opts.locale, now: opts.now, context }),
@@ -62,7 +65,7 @@ function serverOnlyTools(user: QaUser, context: QaPromptContext, now?: Date): Ch
       secretEntryTool(
         context.reader,
         { userId: user.id, userName: user.name?.trim() || null },
-        now ? () => now : undefined,
+        now,
       ),
     );
   }

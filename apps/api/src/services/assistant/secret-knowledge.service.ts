@@ -30,7 +30,7 @@ export interface SensitiveTitle {
 }
 
 /** Who reads a value, as the audit trail names them. */
-interface SecretReaderIdentity {
+export interface SecretReaderIdentity {
   userId: string;
   userName: string | null;
 }

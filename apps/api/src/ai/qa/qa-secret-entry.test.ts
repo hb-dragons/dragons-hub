@@ -20,7 +20,7 @@ describe("secretEntryTool", () => {
   it("reads the entry for the session's reader, on the Berlin day", async () => {
     m.readSecretEntry.mockResolvedValue({ title: "Schrank-PIN", value: "4711" });
     // 23:30 UTC on Jan 19 is already Jan 20 in Berlin, still Jan 19 in Los Angeles.
-    const tool = secretEntryTool(READER, WHO, () => new Date("2026-01-19T23:30:00Z"));
+    const tool = secretEntryTool(READER, WHO, new Date("2026-01-19T23:30:00Z"));
 
     expect(tool.name).toBe(SECRET_ENTRY_TOOL_NAME);
     expect(await tool.execute({ entryId: 5 })).toEqual({ title: "Schrank-PIN", value: "4711" });
