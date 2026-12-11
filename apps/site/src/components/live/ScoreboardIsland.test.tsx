@@ -105,7 +105,7 @@ describe("ScoreboardIsland", () => {
     expect(screen.queryByText("14")).not.toBeInTheDocument();
   });
 
-  it("ticks the clocks locally between events while the clock runs", async () => {
+  it("ticks the game clock locally between events, and leaves the shot clock to the server", async () => {
     vi.useFakeTimers();
     try {
       const { push } = mount();
@@ -116,7 +116,9 @@ describe("ScoreboardIsland", () => {
         await vi.advanceTimersByTimeAsync(2_000);
       });
       expect(screen.getByText("04:10")).toBeInTheDocument();
-      expect(screen.getByText("12")).toBeInTheDocument();
+      // The shot clock can be held (at 24 after a basket, say) while the game
+      // clock runs, so it is never counted down locally.
+      expect(screen.getByText("14")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
