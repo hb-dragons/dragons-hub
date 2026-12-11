@@ -514,6 +514,7 @@
       "get_venue": "the venue",
       "get_hall_times": "hall times",
       "get_team_staff": "the coaches",
+      "get_my_referee_duties": "your referee duties",
       "fallback": "club data"
     }
   },

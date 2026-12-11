@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   getHallTimes: vi.fn(),
   getTeamLeagueTable: vi.fn(),
   getTeamStaff: vi.fn(),
+  getRefereeDuties: vi.fn(),
 }));
 vi.mock("../../services/public/match-finder.service", () => ({
   findClubMatches: m.findClubMatches,
@@ -22,8 +23,16 @@ vi.mock("../../services/assistant/club-info.service", () => ({
   getTeamStaff: m.getTeamStaff,
 }));
 
+vi.mock("../../services/assistant/referee-duties.service", () => ({
+  getRefereeDuties: m.getRefereeDuties,
+}));
+
 // --- Imports (after mocks) ---
-import { qaTools } from "./qa-tools";
+import { qaToolsFor, refereeDutiesTool } from "./qa-tools";
+
+const MEMBER = { name: "Mia Member", role: null, personId: null, refereeId: null };
+const REFEREE = { ...MEMBER, refereeId: 33 };
+const qaTools = qaToolsFor(MEMBER);
 
 function byName(name: string) {
   const t = qaTools.find((x) => x.name === name);
@@ -44,6 +53,30 @@ describe("qaTools", () => {
       "get_team_staff",
       "get_venue",
     ]);
+  });
+
+  it("offers get_my_referee_duties only to a user linked to a referee", () => {
+    expect(qaToolsFor(MEMBER).map((t) => t.name)).not.toContain("get_my_referee_duties");
+    expect(qaToolsFor({ ...MEMBER, role: "admin" }).map((t) => t.name)).not.toContain(
+      "get_my_referee_duties",
+    );
+    expect(qaToolsFor(REFEREE).map((t) => t.name)).toContain("get_my_referee_duties");
+  });
+
+  it("get_my_referee_duties reads the session's referee, never model input", async () => {
+    m.getRefereeDuties.mockResolvedValue({ myGames: [], openSlots: [], moreOpenSlots: false });
+    const tool = qaToolsFor(REFEREE).find((t) => t.name === "get_my_referee_duties")!;
+
+    await tool.execute({});
+    await expect(tool.execute({ refereeId: 99 })).rejects.toThrow();
+
+    expect(m.getRefereeDuties).toHaveBeenCalledTimes(1);
+    expect(m.getRefereeDuties).toHaveBeenCalledWith(33);
+  });
+
+  it("get_my_referee_duties rejects a call for a session without a referee", async () => {
+    await expect(refereeDutiesTool(MEMBER).execute({})).rejects.toThrow(/referee/);
+    expect(m.getRefereeDuties).not.toHaveBeenCalled();
   });
 
   it("imports no admin service", () => {

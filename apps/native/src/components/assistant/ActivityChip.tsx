@@ -13,6 +13,7 @@ const KNOWN = new Set([
   "get_venue",
   "get_hall_times",
   "get_team_staff",
+  "get_my_referee_duties",
 ]);
 
 export function ActivityChip({ part }: { part: UiPart }) {

@@ -15,6 +15,7 @@ const KNOWN_TOOLS = new Set([
   "get_venue",
   "get_hall_times",
   "get_team_staff",
+  "get_my_referee_duties",
 ]);
 
 /** A compact "Checking …/✓ Checked …" chip for one tool part. Renders nothing for non-tool parts. */

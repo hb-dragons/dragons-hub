@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   createUIMessageStreamResponse: vi.fn(() => new Response("ok")),
   hideToolChunks: vi.fn((s: unknown) => ({ filtered: s })),
   logChatbotTurn: vi.fn(),
+  qaToolsFor: vi.fn((_user: unknown) => [] as unknown[]),
 }));
 vi.mock("ai", () => ({
   streamText: m.streamText,
@@ -19,7 +20,7 @@ vi.mock("ai", () => ({
 }));
 vi.mock("../../config/ai", () => ({ chatbotModel: m.chatbotModel }));
 vi.mock("../tool-kit", () => ({ toAiSdkTools: m.toAiSdkTools }));
-vi.mock("./qa-tools", () => ({ qaTools: [] }));
+vi.mock("./qa-tools", () => ({ qaToolsFor: m.qaToolsFor }));
 vi.mock("./qa-context", () => ({ loadQaPromptContext: m.loadQaPromptContext }));
 vi.mock("./qa-turn-log", () => ({
   UNANSWERED_TOOL_NAME: "report_unanswered",
@@ -58,6 +59,8 @@ describe("streamClubQaChat", () => {
 
     expect(m.chatbotModel).toHaveBeenCalled();
     expect(m.loadQaPromptContext).toHaveBeenCalledWith(user);
+    // The tool list is built for this session's user.
+    expect(m.qaToolsFor).toHaveBeenCalledWith(user);
     const args = m.streamText.mock.calls[0]![0];
     expect(Object.keys(args.tools)).toContain("get_standings");
     expect(args.system).toMatch(/Dragons/);
