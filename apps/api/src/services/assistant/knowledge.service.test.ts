@@ -186,11 +186,18 @@ describe("knowledgeForReader", () => {
     }
   });
 
+  it("marks only an entry with neither roles nor team as for everyone", async () => {
+    await seedAudiences();
+
+    const admin = await knowledgeForReader({ roles: ["admin"], teamIds: [] }, TODAY);
+    expect(admin.filter((e) => e.forEveryone).map((e) => e.title).sort()).toEqual(["Hallenregeln", "Heute noch"]);
+  });
+
   it("returns title, category and body only", async () => {
     await entry({ title: "Hallenregeln", body: "Hallenschuhe pflicht.", category: "Halle" });
 
     expect(await knowledgeForReader(member, TODAY)).toEqual([
-      { title: "Hallenregeln", category: "Halle", body: "Hallenschuhe pflicht." },
+      { title: "Hallenregeln", category: "Halle", body: "Hallenschuhe pflicht.", forEveryone: true },
     ]);
   });
 });

@@ -74,7 +74,7 @@ export function KnowledgeEntries() {
       <CardContent>
         {entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-            <BookOpen className="mb-2 h-8 w-8" />
+            <BookOpen className="mb-2 size-8" />
             <p>{t("assistantAdmin.knowledge.empty")}</p>
           </div>
         ) : (
@@ -95,7 +95,7 @@ export function KnowledgeEntries() {
                     <span className="flex items-center gap-2">
                       {entry.sensitive ? (
                         <Lock
-                          className="size-4 text-heat"
+                          className="size-4 text-muted-foreground"
                           aria-label={t("assistantAdmin.knowledge.fields.sensitive")}
                         />
                       ) : null}

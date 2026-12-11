@@ -1933,6 +1933,7 @@
       "dialogSubtitle": "Der Assistent antwortet aus diesem Text für alle, die zur Zielgruppe gehören.",
       "bodyHint": "Markdown. Schreib es so, wie du die Frage selbst beantworten würdest.",
       "rolesHint": "Ohne Rolle sehen es alle angemeldeten Mitglieder. Mit Rollen nur, wer eine davon hat.",
+      "teamHint": "Ein Team beschränkt es auf dessen Trainer und Betreuer in dieser Saison. Für alles, was Spieler oder Eltern erfahren sollen, etwa Trainingszeiten, leer lassen.",
       "sensitiveHint": "Vorerst nicht in den Antworten des Assistenten; die Ausgabe über einen protokollierten Abruf folgt separat.",
       "saveFailed": "Der Eintrag konnte nicht gespeichert werden.",
       "fields": {

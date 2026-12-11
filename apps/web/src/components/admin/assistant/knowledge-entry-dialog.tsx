@@ -195,6 +195,9 @@ export function KnowledgeEntryDialog({
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                {t("assistantAdmin.knowledge.teamHint")}
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="knowledge-valid-until">

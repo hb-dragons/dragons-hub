@@ -13,7 +13,10 @@ const CONTEXT: QaPromptContext = {
     roles: ["coach", "teamManager"],
     teams: [{ name: "U16", teamApiId: 4712, leagueName: null, role: "trainer" }],
   },
-  knowledge: [{ title: "Ballwagen", category: "Halle", body: "Im Geräteraum links." }],
+  knowledge: [
+    { title: "Ballwagen", category: "Halle", body: "Im Geräteraum links.", forEveryone: true },
+    { title: "Trainerschlüssel", category: "Halle", body: "Beim Hausmeister.", forEveryone: false },
+  ],
 };
 
 /** The value after `label:` on its calendar line. */
@@ -49,9 +52,10 @@ describe("buildClubQaSystemPrompt", () => {
     const order = [
       "You are the assistant",
       "Club teams in the active season",
+      "Club knowledge:",
       "Calendar (Europe/Berlin)",
       "Signed-in user:",
-      "Club knowledge:",
+      "Club knowledge for this user:",
     ].map((s) =>
       p.indexOf(s),
     );
@@ -63,7 +67,11 @@ describe("buildClubQaSystemPrompt", () => {
     const now = new Date("2026-12-09T12:00:00Z");
     const a = buildClubQaSystemPrompt({ context: CONTEXT, now });
     const b = buildClubQaSystemPrompt({
-      context: { ...CONTEXT, user: { name: "Other", roles: [], teams: [] }, knowledge: [] },
+      context: {
+        ...CONTEXT,
+        user: { name: "Other", roles: [], teams: [] },
+        knowledge: CONTEXT.knowledge.filter((k) => k.forEveryone),
+      },
       now,
     });
     const cut = a.indexOf("Signed-in user");
@@ -74,12 +82,14 @@ describe("buildClubQaSystemPrompt", () => {
     it("renders each entry with its title, category and markdown body", () => {
       const p = buildClubQaSystemPrompt({ context: CONTEXT });
       expect(p).toContain("Club knowledge:\n\n### Ballwagen (Halle)\nIm Geräteraum links.");
+      expect(p).toContain("Club knowledge for this user:\n\n### Trainerschlüssel (Halle)\nBeim Hausmeister.");
       expect(p).toMatch(/Answer from it when it covers the question/);
     });
 
     it("says so when the user may see no entry", () => {
       const p = buildClubQaSystemPrompt({ context: { ...CONTEXT, knowledge: [] } });
       expect(p).toContain("Club knowledge: none.");
+      expect(p).toContain("Club knowledge for this user: none.");
     });
   });
 

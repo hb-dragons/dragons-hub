@@ -2,8 +2,10 @@ import { and, arrayOverlaps, asc, eq, gte, inArray, isNull, or, sql } from "driz
 import type { SQL } from "drizzle-orm";
 import { knowledgeEntries, teams } from "@dragons/db/schema";
 import type { KnowledgeEntryRow } from "@dragons/db/schema";
+import { satisfiesRole } from "@dragons/shared";
 import type { KnowledgeEntry, RoleName } from "@dragons/shared";
-import type { KnowledgeEntryUpdate } from "@dragons/contracts";
+import type { knowledgeEntryBodySchema, KnowledgeEntryUpdate } from "@dragons/contracts";
+import type { z } from "zod";
 import { getDb } from "../../config/database";
 import { AppError } from "../../app-error";
 
@@ -14,15 +16,14 @@ import { AppError } from "../../app-error";
  */
 
 /** A create body after the contract has applied its defaults. */
-interface KnowledgeEntryInput {
-  title: string;
-  body: string;
-  category: string;
-  audienceRoles: RoleName[];
-  audienceTeamId: number | null;
-  sensitive: boolean;
-  validUntil: string | null;
-}
+type KnowledgeEntryInput = z.output<typeof knowledgeEntryBodySchema>;
+
+/** One order for the admin list and the prompt, so the two never drift apart. */
+const ENTRY_ORDER = [
+  asc(knowledgeEntries.category),
+  asc(knowledgeEntries.title),
+  asc(knowledgeEntries.id),
+] as const;
 
 /** Who reads: their roles, and the teams (`teams.id`) they are staff on this season. */
 export interface KnowledgeReader {
@@ -35,6 +36,11 @@ export interface PromptKnowledge {
   title: string;
   category: string;
   body: string;
+  /**
+   * No role and no team limit: the entry reads the same for every member, so
+   * the prompt can place it in the prefix all users share.
+   */
+  forEveryone: boolean;
 }
 
 class UnknownAudienceTeamError extends AppError {
@@ -73,7 +79,7 @@ export async function listKnowledgeEntries(): Promise<KnowledgeEntry[]> {
   const rows = await getDb()
     .select()
     .from(knowledgeEntries)
-    .orderBy(asc(knowledgeEntries.category), asc(knowledgeEntries.title), asc(knowledgeEntries.id));
+    .orderBy(...ENTRY_ORDER);
   return rows.map(toDto);
 }
 
@@ -111,8 +117,6 @@ export async function deleteKnowledgeEntry(id: number): Promise<boolean> {
   return rows.length > 0;
 }
 
-/** Admins edit every entry, so every audience admits them. */
-const SEES_EVERY_AUDIENCE: RoleName[] = ["admin", "superadmin"];
 
 /**
  * The audience condition for a reader: an entry with no roles admits every
@@ -120,7 +124,8 @@ const SEES_EVERY_AUDIENCE: RoleName[] = ["admin", "superadmin"];
  * team admits only that team's staff. Both must hold.
  */
 function audienceCondition(reader: KnowledgeReader): SQL | undefined {
-  if (reader.roles.some((r) => SEES_EVERY_AUDIENCE.includes(r))) return undefined;
+  // Admins edit every entry, so every audience admits them.
+  if (satisfiesRole({ role: reader.roles.join(",") }, "admin")) return undefined;
   const noRoles = sql`cardinality(${knowledgeEntries.audienceRoles}) = 0`;
   const roleMatch =
     reader.roles.length === 0
@@ -150,6 +155,7 @@ export async function knowledgeForReader(
       title: knowledgeEntries.title,
       category: knowledgeEntries.category,
       body: knowledgeEntries.body,
+      forEveryone: sql<boolean>`cardinality(${knowledgeEntries.audienceRoles}) = 0 and ${knowledgeEntries.audienceTeamId} is null`,
     })
     .from(knowledgeEntries)
     .where(
@@ -159,5 +165,5 @@ export async function knowledgeForReader(
         audienceCondition(reader),
       ),
     )
-    .orderBy(asc(knowledgeEntries.category), asc(knowledgeEntries.title), asc(knowledgeEntries.id));
+    .orderBy(...ENTRY_ORDER);
 }

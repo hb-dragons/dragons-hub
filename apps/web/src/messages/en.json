@@ -1933,6 +1933,7 @@
       "dialogSubtitle": "The assistant answers from this text for everyone the audience admits.",
       "bodyHint": "Markdown. Write it as you would answer the question yourself.",
       "rolesHint": "No role selected means every signed-in member. With roles, only members holding one of them.",
+      "teamHint": "A team limits it to that team's coaches and managers this season. Leave it empty for anything players or parents should be told, such as training times.",
       "sensitiveHint": "Kept out of the assistant's answers for now; delivering sensitive entries through a logged lookup follows separately.",
       "saveFailed": "The entry could not be saved.",
       "fields": {

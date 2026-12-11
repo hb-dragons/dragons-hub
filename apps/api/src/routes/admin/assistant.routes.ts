@@ -35,8 +35,8 @@ assistantRoutes.get(
 
 const entryNotFound = { error: "Knowledge entry not found", code: "NOT_FOUND" } as const;
 
-/** The editor's display name, as the entry's "last saved by". */
-function editorName(user: { name?: string | null; id?: string } | undefined): string {
+/** Who saved an entry, for its "last saved by": the display name, else the user id. */
+function savedByLabel(user: { name?: string | null; id?: string } | undefined): string {
   return user?.name?.trim() || user?.id || "unknown";
 }
 
@@ -63,7 +63,7 @@ assistantRoutes.post(
     responses: { 201: { description: "Created" }, 400: { description: "Bad request" } },
   }),
   async (c) =>
-    c.json(await createKnowledgeEntry(c.req.valid("json"), editorName(c.get("user"))), 201),
+    c.json(await createKnowledgeEntry(c.req.valid("json"), savedByLabel(c.get("user"))), 201),
 );
 
 assistantRoutes.patch(
@@ -84,7 +84,7 @@ assistantRoutes.patch(
     const entry = await updateKnowledgeEntry(
       c.req.valid("param").id,
       c.req.valid("json"),
-      editorName(c.get("user")),
+      savedByLabel(c.get("user")),
     );
     return entry ? c.json(entry) : c.json(entryNotFound, 404);
   },

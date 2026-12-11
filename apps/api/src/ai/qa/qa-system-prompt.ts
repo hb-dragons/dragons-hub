@@ -11,9 +11,10 @@ import type { QaPromptContext } from "./qa-context";
  * The club Q&A system prompt.
  *
  * Section order is deliberate: the fixed instructions first, then the roster
- * (same for every user all season), then the calendar (same for every user all
- * day), then the signed-in user and the club knowledge their audience admits
- * last. Gemini's implicit prompt cache matches on
+ * (same for every user all season), then the knowledge every member sees (same
+ * for every user until an admin edits it), then the calendar (same for every
+ * user all day), then the signed-in user and the knowledge only their audience
+ * admits last. Gemini's implicit prompt cache matches on
  * a shared prefix, so anything per-user placed earlier would end every hit at
  * that point.
  *
@@ -33,9 +34,16 @@ export function buildClubQaSystemPrompt(opts: {
   return [
     instructions(locale),
     rosterSection(context),
+    knowledgeSection(
+      "Club knowledge",
+      context.knowledge.filter((k) => k.forEveryone),
+    ),
     calendarSection(opts.now ?? new Date()),
     userSection(context.user),
-    knowledgeSection(context.knowledge),
+    knowledgeSection(
+      "Club knowledge for this user",
+      context.knowledge.filter((k) => !k.forEveryone),
+    ),
   ].join("\n\n");
 }
 
@@ -51,7 +59,7 @@ function instructions(locale: string): string {
 
 How you work:
 - Use the provided tools to read live club data. Never invent fixtures, scores, standings, or names. If a tool returns nothing, say you don't have that information.
-- The Club knowledge section holds notes the club maintains (rules, keys, contacts, training times). Answer from it when it covers the question, and prefer it over guessing.
+- The Club knowledge sections hold notes the club maintains (rules, keys, contacts, training times). Answer from it when it covers the question, and prefer it over guessing.
 - When a question about the club cannot be answered from the tools or this prompt, call report_unanswered once, then tell the user you don't have that information. Do not call it for off-topic questions you decline.
 - If a question is off-topic (general knowledge, other clubs, coding, opinions, anything the tools cannot answer), politely decline in one sentence and steer back to club topics.
 - Data comes from a periodic sync of the federation portal. For time-sensitive answers (next game, kickoff time, latest result), note that it reflects the last sync and may lag.
@@ -143,14 +151,11 @@ function userSection(user: QaPromptContext["user"]): string {
   ].join("\n");
 }
 
-/**
- * Club knowledge the user may see, already filtered by audience on the server.
- * Per user, so it sits after the shared prefix.
- */
-function knowledgeSection(knowledge: QaPromptContext["knowledge"]): string {
-  if (knowledge.length === 0) return "Club knowledge: none.";
+/** Club knowledge the user may see, already filtered by audience on the server. */
+function knowledgeSection(heading: string, knowledge: QaPromptContext["knowledge"]): string {
+  if (knowledge.length === 0) return `${heading}: none.`;
   return [
-    "Club knowledge:",
+    `${heading}:`,
     ...knowledge.map((k) => `### ${k.title} (${k.category})\n${k.body}`),
   ].join("\n\n");
 }
