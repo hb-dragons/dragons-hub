@@ -1,8 +1,17 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { Hono } from "hono";
 
-const mocks = vi.hoisted(() => ({ streamClubQaChat: vi.fn(), enabled: true }));
-vi.mock("../middleware/rbac", () => ({ requireAuth: async (_c: unknown, next: () => Promise<void>) => next() }));
+const mocks = vi.hoisted(() => ({
+  streamClubQaChat: vi.fn(),
+  enabled: true,
+  user: { id: "u1", name: "Kim Coach", role: "coach", personId: 7 },
+}));
+vi.mock("../middleware/rbac", () => ({
+  requireAuth: async (c: { set: (k: string, v: unknown) => void }, next: () => Promise<void>) => {
+    c.set("user", mocks.user);
+    return next();
+  },
+}));
 vi.mock("../middleware/rate-limit", () => ({ rateLimit: () => async (_c: unknown, next: () => Promise<void>) => next() }));
 vi.mock("../config/env", () => ({ env: { get CHATBOT_ENABLED() { return mocks.enabled; } } }));
 vi.mock("../ai/qa/qa-chat", () => ({ streamClubQaChat: mocks.streamClubQaChat }));
@@ -38,11 +47,15 @@ describe("POST /qa/chat", () => {
     expect(await res.json()).toMatchObject({ code: "CHATBOT_DISABLED" });
   });
 
-  it("delegates to streamClubQaChat and returns its Response", async () => {
+  it("delegates to streamClubQaChat with the session user and returns its Response", async () => {
     mocks.streamClubQaChat.mockResolvedValue(new Response("stream", { headers: { "x-test": "1" } }));
     const res = await post({ messages: [{ id: "1", role: "user", parts: [] }], locale: "de" });
     expect(res.headers.get("x-test")).toBe("1");
-    expect(mocks.streamClubQaChat).toHaveBeenCalledWith({ messages: [{ id: "1", role: "user", parts: [] }], locale: "de" });
+    expect(mocks.streamClubQaChat).toHaveBeenCalledWith({
+      messages: [{ id: "1", role: "user", parts: [] }],
+      user: mocks.user,
+      locale: "de",
+    });
     await res.body?.cancel();
   });
 

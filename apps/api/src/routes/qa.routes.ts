@@ -41,7 +41,7 @@ qaRoutes.post(
     const { messages, locale } = c.req.valid("json");
     // The contract validates messages as an opaque non-empty array; the AI SDK
     // validates the UIMessage shape downstream in convertToModelMessages.
-    return streamClubQaChat({ messages: messages as UIMessage[], locale });
+    return streamClubQaChat({ messages: messages as UIMessage[], user: c.get("user"), locale });
   },
 );
 
