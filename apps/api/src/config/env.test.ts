@@ -302,10 +302,10 @@ describe("env proxy", () => {
 });
 
 describe("CHATBOT_* env", () => {
-  it("defaults CHATBOT_ENABLED=false and CHATBOT_MODEL=gemini-2.5-flash", () => {
+  it("defaults CHATBOT_ENABLED=false and CHATBOT_MODEL=gemini-3.8-flash", () => {
     const parsed = envSchema.parse(baseEnv);
     expect(parsed.CHATBOT_ENABLED).toBe(false);
-    expect(parsed.CHATBOT_MODEL).toBe("gemini-2.5-flash");
+    expect(parsed.CHATBOT_MODEL).toBe("gemini-3.8-flash");
   });
 
   it("requires GOOGLE_GENERATIVE_AI_API_KEY when CHATBOT_ENABLED=true", () => {

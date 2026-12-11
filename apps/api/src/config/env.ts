@@ -93,7 +93,7 @@ export const envSchema = z
 
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
     CHATBOT_ENABLED: booleanFlag(),
-    CHATBOT_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+    CHATBOT_MODEL: z.string().min(1).default("gemini-3.8-flash"),
 
     // SMTP relay for the `email` channel (channels/email.ts). All five are
     // optional and all five are required together: `readSmtpSettings()` treats

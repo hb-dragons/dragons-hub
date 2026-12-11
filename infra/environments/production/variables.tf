@@ -102,7 +102,7 @@ variable "chatbot_enabled" {
 variable "chatbot_model" {
   description = "AI SDK model ID used by the club Q&A assistant (CHATBOT_MODEL)."
   type        = string
-  default     = "gemini-2.5-flash"
+  default     = "gemini-3.8-flash"
 }
 
 variable "google_generative_ai_api_key" {
