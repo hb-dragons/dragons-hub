@@ -10,11 +10,11 @@ describe("toolChip", () => {
   });
 
   it("maps an in-progress static tool part to running", () => {
-    expect(toolChip({ type: "tool-list_matches", state: "input-streaming" })).toEqual({
-      toolKey: "list_matches",
+    expect(toolChip({ type: "tool-find_matches", state: "input-streaming" })).toEqual({
+      toolKey: "find_matches",
       status: "running",
     });
-    expect(toolChip({ type: "tool-list_matches", state: "input-available" })?.status).toBe("running");
+    expect(toolChip({ type: "tool-find_matches", state: "input-available" })?.status).toBe("running");
   });
 
   it("maps an errored tool part to error", () => {

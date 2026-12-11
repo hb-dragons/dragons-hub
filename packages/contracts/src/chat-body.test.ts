@@ -63,15 +63,15 @@ describe("chatBodySchema", () => {
  * factory exists to prevent, so pin the live route's number here.
  */
 describe("per-route part bounds stay separate", () => {
-  it("holds the Q&A chat to 30 parts per message", () => {
-    expect(qaChatBodySchema.safeParse({ messages: [message(30)] }).success).toBe(true);
-    expect(qaChatBodySchema.safeParse({ messages: [message(31)] }).success).toBe(false);
+  it("holds the Q&A chat to 35 parts per message", () => {
+    expect(qaChatBodySchema.safeParse({ messages: [message(35)] }).success).toBe(true);
+    expect(qaChatBodySchema.safeParse({ messages: [message(36)] }).success).toBe(false);
   });
 
   it("does not read its bound from the factory default", () => {
-    // A route that passed no bound of its own would accept far more than 30.
+    // A route that passed no bound of its own would accept far more than 35.
     const unbounded = chatBodySchema({ maxPartsPerMessage: 200, extra: {} });
-    expect(unbounded.safeParse({ messages: [message(31)] }).success).toBe(true);
-    expect(qaChatBodySchema.safeParse({ messages: [message(31)] }).success).toBe(false);
+    expect(unbounded.safeParse({ messages: [message(36)] }).success).toBe(true);
+    expect(qaChatBodySchema.safeParse({ messages: [message(36)] }).success).toBe(false);
   });
 });

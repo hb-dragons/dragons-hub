@@ -6,8 +6,8 @@ describe("toolChip", () => {
     expect(toolChip({ type: "tool-get_standings", state: "output-available" })).toEqual({ toolKey: "get_standings", status: "done" });
   });
   it("maps in-progress states to running", () => {
-    expect(toolChip({ type: "tool-list_matches", state: "input-streaming" })?.status).toBe("running");
-    expect(toolChip({ type: "tool-list_matches", state: "input-available" })?.status).toBe("running");
+    expect(toolChip({ type: "tool-find_matches", state: "input-streaming" })?.status).toBe("running");
+    expect(toolChip({ type: "tool-find_matches", state: "input-available" })?.status).toBe("running");
   });
   it("maps output-error to error", () => {
     expect(toolChip({ type: "tool-get_dashboard", state: "output-error" })).toEqual({ toolKey: "get_dashboard", status: "error" });

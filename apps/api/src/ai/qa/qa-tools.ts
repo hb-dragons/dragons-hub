@@ -2,19 +2,34 @@ import { z } from "zod";
 import { defineTool, type ChatTool } from "../tool-kit";
 import { getHomeDashboard } from "../../services/public/home-dashboard.service";
 import { getStandings } from "../../services/admin/standings-admin.service";
-import { getOwnClubMatches } from "../../services/admin/match-query.service";
+import { findClubMatches, getClubRecord } from "../../services/public/match-finder.service";
 
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 
-const listMatchesInput = z.object({
-  dateFrom: dateString.optional(),
-  dateTo: dateString.optional(),
-  leagueId: z.number().int().positive().optional(),
-  teamApiId: z.number().int().positive().optional(),
-  hasScore: z.boolean().optional(),
-  sort: z.enum(["asc", "desc"]).optional(),
-  limit: z.number().int().min(1).max(100).optional(),
+const period = {
+  dateFrom: dateString.optional().describe("First day, inclusive. Copy it from the Calendar section."),
+  dateTo: dateString.optional().describe("Last day, inclusive."),
+};
+const teamApiId = z
+  .number()
+  .int()
+  .positive()
+  .optional()
+  .describe("One club team's teamApiId from the Club teams section; omit for the whole club.");
+const side = z.enum(["home", "away"]).optional().describe("Only home games or only away games.");
+
+const findMatchesInput = z.object({
+  ...period,
+  teamApiId,
+  side,
+  venue: z.string().min(2).max(100).optional().describe("Part of the venue name."),
+  status: z
+    .enum(["played", "upcoming"])
+    .optional()
+    .describe("played: has a final score, newest first. upcoming: today or later, no score yet."),
 });
+
+const recordInput = z.object({ ...period, teamApiId, side });
 
 export const qaTools: ChatTool[] = [
   defineTool(
@@ -30,22 +45,15 @@ export const qaTools: ChatTool[] = [
     () => getStandings(),
   ),
   defineTool(
-    "list_matches",
-    "List the club's games, optionally filtered by date range (YYYY-MM-DD), league, team (teamApiId from standings), whether they have a score, and sort order. Call this for fixtures on a specific weekend or a team's schedule/results.",
-    listMatchesInput,
-    async (i) => {
-      const r = await getOwnClubMatches({
-        limit: i.limit ?? 50,
-        offset: 0,
-        excludeInactive: true,
-        dateFrom: i.dateFrom,
-        dateTo: i.dateTo,
-        leagueId: i.leagueId,
-        teamApiId: i.teamApiId,
-        hasScore: i.hasScore,
-        sort: i.sort ?? "asc",
-      });
-      return r.items;
-    },
+    "find_matches",
+    "The club's games, filtered by period, team, home or away, venue, and played or upcoming. Without a period it covers the active season. Each row has the Berlin date, weekday and time, both teams, league, venue, score and the club team's result (W/L), plus cancelled and rescheduled flags. At most 30 rows; moreResults says when a narrower query is needed. Do not count wins or losses from these rows: use get_record.",
+    findMatchesInput,
+    (i) => findClubMatches(i),
+  ),
+  defineTool(
+    "get_record",
+    "Wins, losses, points for and against, counted on the server, for one club team or the whole club, over a period (default: the active season) and optionally only home or away games. Call this for any 'how many games did we win/lose' question.",
+    recordInput,
+    (i) => getClubRecord(i),
   ),
 ];

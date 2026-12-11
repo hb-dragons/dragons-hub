@@ -14,7 +14,7 @@ export interface QaUser {
 
 interface QaRosterTeam {
   name: string;
-  /** The squad's federation id: what `list_matches` takes as `teamApiId`. */
+  /** The squad's federation id: what `find_matches` and `get_record` take as `teamApiId`. */
   teamApiId: number;
   leagueName: string | null;
 }
