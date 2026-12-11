@@ -4,6 +4,10 @@ import type { AppEnv } from "../../types";
 
 const mocks = vi.hoisted(() => ({
   listUnansweredQuestions: vi.fn(),
+  listKnowledgeEntries: vi.fn(),
+  createKnowledgeEntry: vi.fn(),
+  updateKnowledgeEntry: vi.fn(),
+  deleteKnowledgeEntry: vi.fn(),
   allowed: true,
   gates: [] as unknown[][],
 }));
@@ -19,14 +23,33 @@ vi.mock("../../services/assistant/chatbot-turn.service", () => ({
   listUnansweredQuestions: mocks.listUnansweredQuestions,
 }));
 
+vi.mock("../../services/assistant/knowledge.service", () => ({
+  listKnowledgeEntries: mocks.listKnowledgeEntries,
+  createKnowledgeEntry: mocks.createKnowledgeEntry,
+  updateKnowledgeEntry: mocks.updateKnowledgeEntry,
+  deleteKnowledgeEntry: mocks.deleteKnowledgeEntry,
+}));
+
 // --- Imports (after mocks) ---
 import { assistantRoutes } from "./assistant.routes";
 
-function get(path: string) {
+function request(path: string, init?: RequestInit, user: unknown = { id: "u1", name: "Ada Admin" }) {
   const app = new Hono<AppEnv>();
+  app.use(async (c, next) => {
+    c.set("user", user as AppEnv["Variables"]["user"]);
+    await next();
+  });
   app.route("/admin", assistantRoutes);
-  return app.request(path);
+  return app.request(path, init);
 }
+
+const get = (path: string) => request(path);
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
 
 describe("GET /admin/assistant/unanswered", () => {
   beforeEach(() => {
@@ -69,5 +92,101 @@ describe("GET /admin/assistant/unanswered", () => {
     const res = await get("/admin/assistant/unanswered");
     expect(res.status).toBe(403);
     expect(mocks.listUnansweredQuestions).not.toHaveBeenCalled();
+  });
+});
+
+describe("knowledge entry routes", () => {
+  const ENTRY = {
+    id: 3,
+    title: "Ballwagen",
+    body: "Im Geräteraum.",
+    category: "Halle",
+    audienceRoles: [],
+    audienceTeamId: null,
+    sensitive: false,
+    validUntil: null,
+    updatedBy: "Ada Admin",
+    updatedAt: "2026-12-11T10:00:00.000Z",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.allowed = true;
+  });
+
+  it("gates every knowledge route on settings:update", async () => {
+    mocks.allowed = false;
+    const responses = await Promise.all([
+      request("/admin/assistant/knowledge"),
+      request("/admin/assistant/knowledge", json("POST", { title: "t", body: "b", category: "c" })),
+      request("/admin/assistant/knowledge/3", json("PATCH", { title: "t" })),
+      request("/admin/assistant/knowledge/3", { method: "DELETE" }),
+    ]);
+    expect(responses.map((r) => r.status)).toEqual([403, 403, 403, 403]);
+    expect(mocks.createKnowledgeEntry).not.toHaveBeenCalled();
+    expect(mocks.deleteKnowledgeEntry).not.toHaveBeenCalled();
+  });
+
+  it("lists the entries", async () => {
+    mocks.listKnowledgeEntries.mockResolvedValue([ENTRY]);
+    const res = await request("/admin/assistant/knowledge");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([ENTRY]);
+  });
+
+  it("creates an entry with the contract's defaults and the editor's name", async () => {
+    mocks.createKnowledgeEntry.mockResolvedValue(ENTRY);
+    const res = await request(
+      "/admin/assistant/knowledge",
+      json("POST", { title: "Ballwagen", body: "Im Geräteraum.", category: "Halle" }),
+    );
+    expect(res.status).toBe(201);
+    expect(mocks.createKnowledgeEntry).toHaveBeenCalledWith(
+      {
+        title: "Ballwagen",
+        body: "Im Geräteraum.",
+        category: "Halle",
+        audienceRoles: [],
+        audienceTeamId: null,
+        sensitive: false,
+        validUntil: null,
+      },
+      "Ada Admin",
+    );
+  });
+
+  it("rejects an unknown role with a 400", async () => {
+    const res = await request(
+      "/admin/assistant/knowledge",
+      json("POST", { title: "t", body: "b", category: "c", audienceRoles: ["member"] }),
+    );
+    expect(res.status).toBe(400);
+    expect(mocks.createKnowledgeEntry).not.toHaveBeenCalled();
+  });
+
+  it("patches an entry and falls back to the user id without a name", async () => {
+    mocks.updateKnowledgeEntry.mockResolvedValue(ENTRY);
+    const res = await request(
+      "/admin/assistant/knowledge/3",
+      json("PATCH", { sensitive: true }),
+      { id: "u9", name: " " },
+    );
+    expect(res.status).toBe(200);
+    expect(mocks.updateKnowledgeEntry).toHaveBeenCalledWith(3, { sensitive: true }, "u9");
+  });
+
+  it("answers 404 for a missing entry", async () => {
+    mocks.updateKnowledgeEntry.mockResolvedValue(null);
+    mocks.deleteKnowledgeEntry.mockResolvedValue(false);
+    const patch = await request("/admin/assistant/knowledge/9", json("PATCH", { title: "t" }));
+    const del = await request("/admin/assistant/knowledge/9", { method: "DELETE" });
+    expect([patch.status, del.status]).toEqual([404, 404]);
+  });
+
+  it("deletes an entry", async () => {
+    mocks.deleteKnowledgeEntry.mockResolvedValue(true);
+    const res = await request("/admin/assistant/knowledge/3", { method: "DELETE" });
+    expect(res.status).toBe(200);
+    expect(mocks.deleteKnowledgeEntry).toHaveBeenCalledWith(3);
   });
 });

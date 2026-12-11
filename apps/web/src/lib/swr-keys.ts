@@ -124,4 +124,5 @@ export const SWR_KEYS = {
   seasonLeagues: (seasonId: number) => `/admin/seasons/${seasonId}/leagues`,
   chatbotUnanswered: (limit: number, offset: number) =>
     `/admin/assistant/unanswered?limit=${limit}&offset=${offset}`,
+  knowledgeEntries: "/admin/assistant/knowledge",
 } as const;

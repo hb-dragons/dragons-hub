@@ -43,6 +43,7 @@ describe("streamClubQaChat", () => {
         roles: ["coach"],
         teams: [{ name: "Herren 1", teamApiId: 4711, leagueName: "Oberliga", role: "trainer" }],
       },
+      knowledge: [],
     });
   });
 
@@ -58,7 +59,7 @@ describe("streamClubQaChat", () => {
     });
 
     expect(m.chatbotModel).toHaveBeenCalled();
-    expect(m.loadQaPromptContext).toHaveBeenCalledWith(user);
+    expect(m.loadQaPromptContext).toHaveBeenCalledWith(user, new Date("2026-12-09T12:00:00Z"));
     // The tool list is built for this session's user.
     expect(m.qaToolsFor).toHaveBeenCalledWith(user);
     const args = m.streamText.mock.calls[0]![0];

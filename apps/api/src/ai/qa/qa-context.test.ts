@@ -11,7 +11,9 @@ vi.mock("../../config/database", () => ({
 }));
 
 // --- Imports (after mocks) ---
-import { loadQaPromptContext } from "./qa-context";
+import { KNOWLEDGE_WARN_CHARS, loadQaPromptContext } from "./qa-context";
+import { buildClubQaSystemPrompt } from "./qa-system-prompt";
+import { logger } from "../../config/logger";
 import { setupTestDb, resetTestDb, closeTestDb, type TestDbContext } from "../../test/setup-test-db";
 
 let ctx: TestDbContext;
@@ -134,6 +136,75 @@ describe("loadQaPromptContext", () => {
       season: null,
       roster: [],
       user: { name: "Kim", roles: ["admin"], teams: [] },
+      knowledge: [],
     });
+  });
+});
+
+const knowledge = (title: string, body: string, o: { roles?: string[]; team?: number; sensitive?: boolean; until?: string } = {}) =>
+  one(
+    `INSERT INTO knowledge_entries (title, body, category, audience_roles, audience_team_id, sensitive, valid_until)
+     VALUES ($1, $2, 'Halle', $3, $4, $5, $6)`,
+    [title, body, o.roles ?? [], o.team ?? null, o.sensitive ?? false, o.until ?? null],
+  );
+
+describe("loadQaPromptContext knowledge", () => {
+  const NOW = new Date("2026-12-09T12:00:00Z");
+
+  async function promptFor(user: Parameters<typeof loadQaPromptContext>[0]) {
+    return buildClubQaSystemPrompt({ now: NOW, context: await loadQaPromptContext(user, NOW) });
+  }
+
+  it("puts an entry for every member into any signed-in user's prompt", async () => {
+    await knowledge("Ballwagen", "Der Ballwagen steht im Geräteraum links.");
+
+    expect(await promptFor({})).toContain("Der Ballwagen steht im Geräteraum links.");
+    expect(await promptFor({ role: "coach" })).toContain("Der Ballwagen steht im Geräteraum links.");
+  });
+
+  it("puts a coach entry into a coach's prompt and keeps it out of a plain member's", async () => {
+    await knowledge("Hallenschlüssel", "Den Schlüssel hat der Hausmeister, Tel. intern.", { roles: ["coach"] });
+
+    expect(await promptFor({ role: "coach" })).toContain("Den Schlüssel hat der Hausmeister");
+    const memberPrompt = await promptFor({});
+    expect(memberPrompt).not.toContain("Hallenschlüssel");
+    expect(memberPrompt).not.toContain("Hausmeister");
+  });
+
+  it("limits a team entry to that team's staff this season", async () => {
+    const active = await season("2026/27", "active");
+    const u14 = await team(4714, "U14");
+    const u14Entry = await entry(u14, active);
+    await knowledge("U14 Elternabend", "Freitag 19 Uhr.", { team: u14 });
+    const kim = await person("Kim");
+    await staff(u14Entry, kim, "trainer");
+
+    expect(await promptFor({ role: "coach", personId: kim })).toContain("Freitag 19 Uhr.");
+    expect(await promptFor({ role: "coach" })).not.toContain("Freitag 19 Uhr.");
+  });
+
+  it("keeps expired and sensitive entries out of every prompt", async () => {
+    await knowledge("Alt", "Abgelaufener Text.", { until: "2026-12-08" });
+    await knowledge("Schrank-PIN", "4711-geheim", { sensitive: true });
+
+    const adminPrompt = await promptFor({ role: "admin" });
+    expect(adminPrompt).not.toContain("Abgelaufener Text.");
+    expect(adminPrompt).not.toContain("4711-geheim");
+    expect(adminPrompt).not.toContain("Schrank-PIN");
+  });
+
+  it("warns once the inlined knowledge passes the size threshold", async () => {
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+    await knowledge("Klein", "kurz");
+    await loadQaPromptContext({}, NOW);
+    expect(warn).not.toHaveBeenCalled();
+
+    await knowledge("Groß", "x".repeat(KNOWLEDGE_WARN_CHARS));
+    await loadQaPromptContext({}, NOW);
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ entries: 2, chars: expect.any(Number) }),
+      expect.stringMatching(/knowledge/i),
+    );
+    warn.mockRestore();
   });
 });

@@ -51,7 +51,7 @@ function mockApi() {
       getTask: rec("boards.getTask"),
     },
     seasons: { list: rec("seasons.list"), getLeagues: rec("seasons.getLeagues") },
-    assistant: { unanswered: rec("assistant.unanswered") },
+    assistant: { unanswered: rec("assistant.unanswered"), knowledge: rec("assistant.knowledge") },
   } as unknown as Api;
   return { api, calls };
 }
@@ -557,5 +557,13 @@ describe("makeQueries", () => {
     expect(q.key).toBe("/admin/assistant/unanswered?limit=50&offset=100");
     await q.fetcher();
     expect(calls[0]).toEqual({ method: "assistant.unanswered", args: [{ limit: 50, offset: 100 }] });
+  });
+
+  it("knowledgeEntries(): key + dispatch to assistant.knowledge()", async () => {
+    const { api, calls } = mockApi();
+    const q = makeQueries(api).knowledgeEntries();
+    expect(q.key).toBe("/admin/assistant/knowledge");
+    await q.fetcher();
+    expect(calls[0]).toEqual({ method: "assistant.knowledge", args: [] });
   });
 });

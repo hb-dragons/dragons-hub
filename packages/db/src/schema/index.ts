@@ -33,3 +33,4 @@ export * from "./broadcast-configs";
 export * from "./probetraining-submissions";
 export * from "./chatbot-turns";
 export * from "./account-closure-requests";
+export * from "./knowledge-entries";

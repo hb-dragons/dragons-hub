@@ -9,6 +9,7 @@ import { makeQueries } from "@/lib/swr-queries";
 import { PageHeader } from "@/components/admin/shared/page-header";
 import { PageError } from "@/components/admin/shared/page-error";
 import { UnansweredQuestions } from "@/components/admin/assistant/unanswered-questions";
+import { KnowledgeEntries } from "@/components/admin/assistant/knowledge-entries";
 import { UNANSWERED_PAGE_SIZE } from "@/components/admin/assistant/page-size";
 
 export default async function AssistantPage() {
@@ -33,6 +34,7 @@ export default async function AssistantPage() {
         <PageError message={error} />
       ) : (
         <SWRConfig value={{ fallback: { [q.key]: data } }}>
+          <KnowledgeEntries />
           <UnansweredQuestions />
         </SWRConfig>
       )}

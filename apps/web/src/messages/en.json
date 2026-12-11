@@ -1904,7 +1904,7 @@
   },
   "assistantAdmin": {
     "title": "AI assistant",
-    "subtitle": "Questions the assistant could not answer. New knowledge entries start here.",
+    "subtitle": "Knowledge the assistant answers from, and the questions it could not answer.",
     "listTitle": "Unanswered questions",
     "empty": "No unanswered questions yet.",
     "range": "{from}–{to} of {total}",
@@ -1915,6 +1915,37 @@
     },
     "noTools": "none",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "knowledge": {
+      "title": "Knowledge entries",
+      "add": "New entry",
+      "empty": "No knowledge entries yet. Start with a question from the list below.",
+      "audience": "Audience",
+      "everyone": "All members",
+      "noTeam": "No team limit",
+      "noExpiry": "No expiry",
+      "edit": "Edit {title}",
+      "delete": "Delete {title}",
+      "deleteTitle": "Delete knowledge entry?",
+      "deleteBody": "„{title}“ will be removed and the assistant stops answering from it.",
+      "deleteConfirm": "Delete",
+      "createTitle": "New knowledge entry",
+      "editTitle": "Edit knowledge entry",
+      "dialogSubtitle": "The assistant answers from this text for everyone the audience admits.",
+      "bodyHint": "Markdown. Write it as you would answer the question yourself.",
+      "rolesHint": "No role selected means every signed-in member. With roles, only members holding one of them.",
+      "teamHint": "A team limits it to that team's coaches and managers this season. Leave it empty for anything players or parents should be told, such as training times.",
+      "sensitiveHint": "Kept out of the assistant's answers for now; delivering sensitive entries through a logged lookup follows separately.",
+      "saveFailed": "The entry could not be saved.",
+      "fields": {
+        "title": "Title",
+        "category": "Category",
+        "body": "Text",
+        "roles": "Roles",
+        "team": "Team",
+        "validUntil": "Valid until",
+        "sensitive": "Sensitive"
+      }
+    }
   }
 }

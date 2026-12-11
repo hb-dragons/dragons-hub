@@ -1,5 +1,9 @@
-import type { ChatbotUnansweredList } from "@dragons/shared";
-import type { ChatbotUnansweredQuery } from "@dragons/contracts";
+import type { ChatbotUnansweredList, KnowledgeEntry } from "@dragons/shared";
+import type {
+  ChatbotUnansweredQuery,
+  KnowledgeEntryBody,
+  KnowledgeEntryUpdate,
+} from "@dragons/contracts";
 import type { ApiClient } from "../client";
 
 export function assistantEndpoints(client: ApiClient) {
@@ -10,6 +14,23 @@ export function assistantEndpoints(client: ApiClient) {
         "/admin/assistant/unanswered",
         query as Record<string, string | number | boolean | undefined>,
       );
+    },
+
+    /** All club knowledge entries, by category and title. */
+    knowledge(): Promise<KnowledgeEntry[]> {
+      return client.get("/admin/assistant/knowledge");
+    },
+
+    createKnowledge(body: KnowledgeEntryBody): Promise<KnowledgeEntry> {
+      return client.post("/admin/assistant/knowledge", body);
+    },
+
+    updateKnowledge(id: number, patch: KnowledgeEntryUpdate): Promise<KnowledgeEntry> {
+      return client.patch(`/admin/assistant/knowledge/${id}`, patch);
+    },
+
+    deleteKnowledge(id: number): Promise<{ success: true }> {
+      return client.delete(`/admin/assistant/knowledge/${id}`);
     },
   };
 }

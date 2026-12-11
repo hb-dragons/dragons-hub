@@ -213,6 +213,10 @@ export function makeQueries(api: Api) {
       key: SWR_KEYS.chatbotUnanswered(limit, offset),
       fetcher: () => api.assistant.unanswered({ limit, offset }),
     }),
+    knowledgeEntries: () => ({
+      key: SWR_KEYS.knowledgeEntries,
+      fetcher: () => api.assistant.knowledge(),
+    }),
   } as const;
 }
 

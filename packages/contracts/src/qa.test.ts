@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { qaChatBodySchema, chatbotUnansweredQuerySchema } from "./qa";
+import {
+  qaChatBodySchema,
+  chatbotUnansweredQuerySchema,
+  knowledgeEntryBodySchema,
+  knowledgeEntryUpdateSchema,
+  knowledgeEntryIdParamSchema,
+} from "./qa";
 
 const message = (text = "Wann spielt die U18?") => ({
   id: "1",
@@ -98,5 +104,37 @@ describe("chatbotUnansweredQuerySchema", () => {
     expect(chatbotUnansweredQuerySchema.safeParse({ limit: "0" }).success).toBe(false);
     expect(chatbotUnansweredQuerySchema.safeParse({ limit: "101" }).success).toBe(false);
     expect(chatbotUnansweredQuerySchema.safeParse({ offset: "-1" }).success).toBe(false);
+  });
+});
+
+describe("knowledge entry contracts", () => {
+  it("defaults a new entry to every member, not sensitive, no expiry", () => {
+    expect(knowledgeEntryBodySchema.parse({ title: " Ballwagen ", body: "Im Geräteraum", category: "Halle" })).toEqual({
+      title: "Ballwagen",
+      body: "Im Geräteraum",
+      category: "Halle",
+      audienceRoles: [],
+      audienceTeamId: null,
+      sensitive: false,
+      validUntil: null,
+    });
+  });
+
+  it("accepts known roles only, each once", () => {
+    const base = { title: "t", body: "b", category: "c" };
+    expect(knowledgeEntryBodySchema.safeParse({ ...base, audienceRoles: ["coach", "teamManager"] }).success).toBe(true);
+    expect(knowledgeEntryBodySchema.safeParse({ ...base, audienceRoles: ["member"] }).success).toBe(false);
+    expect(knowledgeEntryBodySchema.safeParse({ ...base, audienceRoles: ["coach", "coach"] }).success).toBe(false);
+    expect(knowledgeEntryBodySchema.safeParse({ ...base, validUntil: "31.12.2026" }).success).toBe(false);
+    expect(knowledgeEntryBodySchema.safeParse({ ...base, extra: 1 }).success).toBe(false);
+  });
+
+  it("a patch keeps left-out fields out instead of resetting them to defaults", () => {
+    expect(knowledgeEntryUpdateSchema.parse({ title: "Neu" })).toEqual({ title: "Neu" });
+    expect(knowledgeEntryUpdateSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("coerces the id param", () => {
+    expect(knowledgeEntryIdParamSchema.parse({ id: "7" })).toEqual({ id: 7 });
   });
 });

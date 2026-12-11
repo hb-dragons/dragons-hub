@@ -1904,7 +1904,7 @@
   },
   "assistantAdmin": {
     "title": "KI-Assistent",
-    "subtitle": "Fragen, die der Assistent nicht beantworten konnte. Daraus entstehen neue Wissenseinträge.",
+    "subtitle": "Wissen, aus dem der Assistent antwortet, und die Fragen, die er nicht beantworten konnte.",
     "listTitle": "Unbeantwortete Fragen",
     "empty": "Bisher gibt es keine unbeantworteten Fragen.",
     "range": "{from}–{to} von {total}",
@@ -1915,6 +1915,37 @@
     },
     "noTools": "keine",
     "previous": "Zurück",
-    "next": "Weiter"
+    "next": "Weiter",
+    "knowledge": {
+      "title": "Wissenseinträge",
+      "add": "Neuer Eintrag",
+      "empty": "Noch keine Wissenseinträge. Fang mit einer Frage aus der Liste unten an.",
+      "audience": "Zielgruppe",
+      "everyone": "Alle Mitglieder",
+      "noTeam": "Kein Team",
+      "noExpiry": "Kein Ablauf",
+      "edit": "{title} bearbeiten",
+      "delete": "{title} löschen",
+      "deleteTitle": "Wissenseintrag löschen?",
+      "deleteBody": "„{title}“ wird entfernt und der Assistent antwortet nicht mehr daraus.",
+      "deleteConfirm": "Löschen",
+      "createTitle": "Neuer Wissenseintrag",
+      "editTitle": "Wissenseintrag bearbeiten",
+      "dialogSubtitle": "Der Assistent antwortet aus diesem Text für alle, die zur Zielgruppe gehören.",
+      "bodyHint": "Markdown. Schreib es so, wie du die Frage selbst beantworten würdest.",
+      "rolesHint": "Ohne Rolle sehen es alle angemeldeten Mitglieder. Mit Rollen nur, wer eine davon hat.",
+      "teamHint": "Ein Team beschränkt es auf dessen Trainer und Betreuer in dieser Saison. Für alles, was Spieler oder Eltern erfahren sollen, etwa Trainingszeiten, leer lassen.",
+      "sensitiveHint": "Vorerst nicht in den Antworten des Assistenten; die Ausgabe über einen protokollierten Abruf folgt separat.",
+      "saveFailed": "Der Eintrag konnte nicht gespeichert werden.",
+      "fields": {
+        "title": "Titel",
+        "category": "Kategorie",
+        "body": "Text",
+        "roles": "Rollen",
+        "team": "Team",
+        "validUntil": "Gültig bis",
+        "sensitive": "Vertraulich"
+      }
+    }
   }
 }
