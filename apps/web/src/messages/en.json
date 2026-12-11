@@ -1299,6 +1299,7 @@
       "timeout": "Timeout",
       "timeoutShort": "TO",
       "tipOff": "Tip-off",
+      "ownClubName": "Dragons",
       "foulsLabel": "Fouls: {count}",
       "timeoutsLabel": "Timeouts: {count}"
     }
