@@ -403,7 +403,8 @@ describe("GET /admin/broadcast/matches", () => {
       apiMatchId: 12,
       matchNo: 3,
       matchDay: 2,
-      kickoffDate: "2026-06-15",
+      // The search lists upcoming games only, so this must lie in the future.
+      kickoffDate: "2099-06-15",
       kickoffTime: "20:00:00",
       leagueId: 100,
       homeTeamApiId: 1,

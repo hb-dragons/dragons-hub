@@ -786,7 +786,7 @@ plugin under `/api/auth/*`, not by this route group.
 | GET | `/public/broadcast/stream` | SSE stream of broadcast state changes (no auth). 404 unless `deviceId` is the configured `SCOREBOARD_DEVICE_ID` |
 | GET | `/admin/broadcast/config` | Get the broadcast config for a device |
 | PUT | `/admin/broadcast/config` | Upsert the broadcast config for a device (bound match, abbreviations, colour overrides) |
-| GET | `/admin/broadcast/matches` | Own-club matches available for broadcast binding |
+| GET | `/admin/broadcast/matches` | Upcoming own-club home games available for broadcast binding |
 | POST | `/admin/broadcast/start` | Set `isLive = true` |
 | POST | `/admin/broadcast/stop` | Set `isLive = false` |
 
