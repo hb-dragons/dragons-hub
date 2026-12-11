@@ -130,17 +130,25 @@ export function decodeSegmentBlock(frame: Buffer): StramatelSnapshot | null {
   const at = (off: number): number => frame[p + off] ?? BLANK_CELL;
 
   // The SC24-era refresh cycle (A C B C) interleaves a second type-C-signature
-  // block that is NOT the scoreboard: it carries a possession-arrow byte
-  // (0xFB none / 0xEB left / 0xDB right) in the clock minutes-tens cell, blanks
-  // the score/period cells, and raises the timeout-active flag. Those bytes are
-  // above the type-C payload alphabet (0x8D–0xBF), so a real board never holds
-  // one in the clock field. Decoded leniently the companion becomes a phantom
-  // "00:SS / period 0 / timeout on" snapshot, and because decodeLatestFrame
-  // picks the newest decodable block, the live and overlay scoreboards flicker
-  // between the real board and the phantom as ingest alternates between the two
-  // blocks. Drop the companion block here. (A genuinely corrupt clock byte
-  // decodes below the alphabet and is still emitted best-effort — see decodeClock.)
+  // block that is NOT the scoreboard (the "companion"): its score and period
+  // cells are blank, its timeout-active flag is raised, and its first clock cell
+  // mirrors the clock's leading digit in another encoding,
+  // (0xF - digit) << 4 | 0xB: FB blank, EB 1, CB 3, BB 4, AB 5.
+  // Decoded leniently the companion becomes a phantom "period 0 / 0-0 / timeout
+  // on" snapshot, and because decodeLatestFrame picks the newest decodable
+  // block, the live and overlay scoreboards flicker between the real board and
+  // the phantom as ingest alternates between the two blocks.
+  //
+  // Two tests drop it. The mirror byte is above the type-C payload alphabet
+  // (0x8D–0xBF) for a leading digit of 0 to 3, which was the only guard until a
+  // timed capture on 2026-12-11 showed it missing BB and AB: with a leading 4 or
+  // 5 (59.9 down to 40.0 at the end of every quarter) the phantom got through.
+  // The blank score-units cells catch every leading digit: a real board always
+  // shows at least "0" for each team.
+  // (A genuinely corrupt clock byte decodes below the alphabet and is still
+  // emitted best-effort — see decodeClock.)
   if (at(1) > BLANK_CELL) return null;
+  if (at(7) === BLANK_CELL && at(10) === BLANK_CELL) return null;
 
   const { clockText, clockSeconds } = decodeClock(at(1), at(2), at(3), at(4));
 

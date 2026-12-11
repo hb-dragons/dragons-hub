@@ -339,8 +339,8 @@ export default function ScoreboardIsland() {
     [],
   );
 
-  // The stream only carries real changes; the ticking clocks advance locally
-  // off the last anchor, same as the OBS overlay's clock interpolation.
+  // The game clock advances locally between the stream's whole-second anchors,
+  // same as the OBS overlay. The shot clock is rendered as the server sent it.
   const running = entry !== null && entry.view.scoreboard.clockRunning;
   useEffect(() => {
     if (!running) return;
@@ -352,18 +352,16 @@ export default function ScoreboardIsland() {
   const { view, anchorAt } = entry;
 
   const sb = view.scoreboard;
-  const { clockText, shotClockText } = interpolate(
+  const clockText = interpolate(
     {
       clockMs: sb.clockMs,
       clockText: sb.clockText,
-      shotClock: sb.shotClock,
-      shotClockText: sb.shotClockText,
       clockRunning: sb.clockRunning,
-      timeoutActive: sb.timeoutActive,
       anchorAt,
     },
     Math.max(nowMs, anchorAt),
   );
+  const shotClockText = sb.shotClockText;
   const body: ReactNode = (
     <LiveCard
       match={view.match}

@@ -33,6 +33,11 @@ export function buildTypeCBlock(overrides: Record<number, number> = {}): Buffer 
   block[8] = segmentDigit(0);
   block[9] = segmentDigit(0);
   block[10] = segmentDigit(0);
+  // scores 0-0: a real board never blanks the units cell (only the leading
+  // hundreds/tens), and the decoder relies on that to tell the board from the
+  // SC24 companion block, whose score cells are all blank.
+  block[13] = segmentDigit(0);
+  block[16] = segmentDigit(0);
   // period 1
   block[17] = segmentDigit(1);
   // clock-running flag: stopped (0x9D); running would be 0x9F

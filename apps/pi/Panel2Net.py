@@ -15,6 +15,7 @@ import logging
 import urllib.request, urllib.parse, urllib.error
 import time
 import random
+import threading
 
 import panel_pipeline
 
@@ -64,8 +65,8 @@ BaudRate = 19200
 # and sent off (seconds)
 PackageByTime = 0.1
 # PackageByLength*	Length (in bytes) of data input
-# until a package is closed and sent off
-PackageByLength = 128
+# until a package is closed and handed to the uploader
+PackageByLength = panel_pipeline.READ_SIZE
 
 # RequestMode: GET or POST
 RequestMode = 'POST'
@@ -75,8 +76,10 @@ RequestServer = 'api.app.hbdragons.de'
 RequestPort = 443
 # RequestURL (Default)
 RequestURL = '/api/scoreboard/ingest'
-# for an answer before aborting (seconds)
-RequestTimeOut = 10
+# RequestTimeOut: how long to wait for an answer before aborting (seconds).
+# A POST that has not come back by then carries state too old to show; the
+# uploader drops it and sends what the reader has queued since.
+RequestTimeOut = 5
 # Number of Retries before attempting to switch baudrate  
 ReadRetry = 3
 # MaxBuffer before flushing (in order to avoid buffer overflow)
@@ -94,11 +97,9 @@ logging.basicConfig(level=logging.DEBUG,
                     filename=LogFileName,
                     filemode='w')
 
-# Persistent HTTPS connection — reused across POSTs so each frame does not pay a
-# fresh TLS handshake. The handshake (not the payload) dominated the POST
-# round-trip, and the single-threaded loop blocks on every POST, so that
-# round-trip set the overlay's update cadence. Reusing the connection keeps the
-# cadence near bare network RTT. The socket is recreated on any transport error.
+# Persistent HTTPS connection — reused across POSTs so each one does not pay a
+# fresh TLS handshake. Only the uploader thread touches it. The socket is
+# recreated after any transport error.
 ssl_context = ssl.create_default_context()
 http_conn = None
 
@@ -113,27 +114,60 @@ def close_http_conn():
         http_conn = None
 
 
-def post_frame(url, body, headers):
-    # Send on the persistent connection. If the transport is stale (server closed
-    # keep-alive, network blip) the first attempt raises; reconnect once and
-    # retry. The response body is always drained so the keep-alive socket is
-    # ready for the next POST — without this, reuse raises ResponseNotReady.
+def post_frame(body):
+    # One attempt on the persistent connection. A stale transport (server closed
+    # keep-alive, network blip, timeout) raises; the connection is dropped and
+    # the uploader's next POST opens a new one with newer data. The response
+    # body is always drained so the keep-alive socket is ready for the next
+    # POST — without this, reuse raises ResponseNotReady.
     global http_conn
-    for attempt in (1, 2):
+    started = time.time()
+    try:
+        if http_conn is None:
+            http_conn = http.client.HTTPSConnection(
+                RequestServer, RequestPort, timeout=RequestTimeOut, context=ssl_context,
+            )
+        headers = panel_pipeline.build_headers(Device_ID, SCOREBOARD_KEY)
+        http_conn.request("POST", RequestURL, body, headers)
+        reply = http_conn.getresponse()
+        reply.read()
+    except (http.client.HTTPException, OSError) as exc:
+        close_http_conn()
+        logging.error("POST failed after " + str(int((time.time() - started) * 1000))
+                      + " ms: " + str(exc))
+        raise
+    elapsed_ms = int((time.time() - started) * 1000)
+    if reply.status == 200:
+        logging.debug("POST 200, " + str(len(body)) + " chars, " + str(elapsed_ms) + " ms")
+    else:
+        logging.error("POST " + str(reply.status) + " " + str(reply.reason)
+                      + ", " + str(elapsed_ms) + " ms")
+    print("\r#: " + str(upload_state.request_count + 1) + ", Bd: " + str(BaudRate)
+          + ", HT: " + str(elapsed_ms) + " ms: " + str(reply.status)
+          + ", dropped: " + str(upload_queue.dropped), end='          ', flush=True)
+    return reply.status
+
+
+# The serial loop below never waits on the network: it puts each extracted frame
+# on this queue and the uploader thread sends whatever has accumulated. See
+# panel_pipeline.UploadQueue for why the two are decoupled.
+upload_queue = panel_pipeline.UploadQueue()
+upload_state = panel_pipeline.UploadState()
+
+
+def upload_forever():
+    while True:
         try:
-            if http_conn is None:
-                http_conn = http.client.HTTPSConnection(
-                    RequestServer, RequestPort, timeout=RequestTimeOut, context=ssl_context,
-                )
-            http_conn.request("POST", url, body, headers)
-            reply = http_conn.getresponse()
-            reply.read()
-            return reply.status, reply.reason
-        except (http.client.HTTPException, OSError) as exc:
-            close_http_conn()
-            if attempt == 2:
-                raise
-            logging.debug("post_frame retry after transport error: " + str(exc))
+            panel_pipeline.upload_once(upload_queue, post_frame, upload_state, time.sleep)
+        except Exception as exc:
+            # upload_once already swallows POST errors; this is the last line of
+            # defence so the thread cannot die and leave the reader talking to
+            # nobody.
+            logging.error("uploader error: " + str(exc))
+            time.sleep(1)
+
+
+threading.Thread(target=upload_forever, name='uploader', daemon=True).start()
 
 
 ser = serial.Serial()
@@ -168,8 +202,6 @@ while True:
                 ser.flushOutput()
                 # flush output buffer, aborting current output
                 # and discard all that is in buffer
-                RequestCount = 0
-                fail_streak = 0
                 print ("Port Opening")
                 # Initialise RetryCounter
                 RetryCount = 0
@@ -191,9 +223,6 @@ while True:
                     if len(response) > 0:
                         # In case there is something coming down the serial path
                         logging.debug(response)
-
-                        # Calculate Request Start Time
-                        StarterTime = time.time() * 1000
 
                         # Normalise, split into frames and decide whether this
                         # one is ours to forward. See panel_pipeline.py.
@@ -247,55 +276,15 @@ while True:
                         # End Evaluation Block
 
                         if response != b'' and should_post:
-                            # Make and Evaluate HTTP Request
-                            headers = panel_pipeline.build_headers(Device_ID, SCOREBOARD_KEY)
+                            # Hand the frame to the uploader thread. No network
+                            # I/O happens on this thread.
+                            upload_queue.put(response)
 
-                            status, reason = post_frame(RequestURL, response, headers)
-                            if status == 200:
-                                fail_streak = 0
-                                logging.debug(str(status) + ' ' + str(reason))
-                            else:
-                                fail_streak += 1
-                                logging.error(str(status) + ' ' + str(reason))
-                                if fail_streak >= 5:
-                                    time.sleep(5)
-                            RequestCount = RequestCount + 1    
-                            logging.debug("RequestCount: " + str(RequestCount))
-                            
-                            # Calculate End Time
-                            EnderTime = time.time() * 1000
-                            
-                            # Calculate Time used for Request Handling
-                            ElapserTime = int(EnderTime - StarterTime)
-                            print("\r#: " + str(RequestCount) + ", Bd: " + str(BaudRate) + ", Panel: stramatel, Len#: "
-                             + str(PackageByLength) + ", HT: " + str(ElapserTime)
-                             + " ms: " + str(status) + ", Buf: " + str(ser.inWaiting()), end='          ', flush=True)
-                            logging.debug("\rRequestCount: " + str(RequestCount) + ", Package Length: "
-                             + str (PackageByLength) + ", Handling Time: " + str(ElapserTime)
-                             + " ms -> " + str(status) + ", BufferSize: " + str(ser.inWaiting()))
-                            
-                            # Adjust PackageByLength based on Handling Time
-                            if ElapserTime > 2000:
-                                PackageByLength = 2048
-                            elif ElapserTime > 1000:
-                                PackageByLength = 1024
-                            elif ElapserTime > 500:
-                                PackageByLength = 512
-                            elif ElapserTime > 250:
-                                PackageByLength = 256
-                            elif ElapserTime > 125:
-                                PackageByLength = 128
-                            elif ElapserTime > 60:
-                                PackageByLength = 128
-                            else:
-                                PackageByLength = 128
-                            # print("New PackageLength: " + str(PackageByLength))
-                    
                     else:
                         # In case nothing is coming down the serial interface
                         print ("\rWaiting for serial input...", end='          ', flush=True)
   
-            # in case that the Serial Read or HTTP request fails        
+            # in case that the Serial Read fails
             except Exception as e1:
                 print("error communicating...: " + str(e1))
                 logging.error("error communicating...: " + str(e1))

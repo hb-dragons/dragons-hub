@@ -421,6 +421,13 @@
       "when": 1797018374086,
       "tag": "0059_chatbot_turns",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797021687921,
+      "tag": "0060_shot_clock_seen_at",
+      "breakpoints": true
     }
   ]
 }
