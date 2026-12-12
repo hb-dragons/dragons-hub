@@ -59,17 +59,29 @@ describe("PregameCard", () => {
     expect(screen.getByText("VfL Stadthagen")).toBeTruthy();
   });
 
-  it("leaves out the abbreviations, which only repeat the names", () => {
+  it("shows both abbreviations, as the score bug does", () => {
     render(<PregameCard match={match} />);
-    expect(screen.queryByText("DRA")).toBeNull();
-    expect(screen.queryByText("VFL")).toBeNull();
+    expect(screen.getByText("DRA")).toBeTruthy();
+    expect(screen.getByText("VFL")).toBeTruthy();
   });
 
   it("shows the tip-off time, the German date and the league", () => {
     render(<PregameCard match={match} />);
     expect(screen.getByText("12:30")).toBeTruthy();
+    expect(screen.getByText("Tip-Off")).toBeTruthy();
+    expect(screen.getByText(/12\. Dez\./)).toBeTruthy();
     expect(screen.getByText("Regionsliga Damen")).toBeTruthy();
-    expect(screen.getByText(/12\. Dez\. · Tip-Off/)).toBeTruthy();
+  });
+
+  it("sits in the score bug's box: same zoom, strip height and crest cells", () => {
+    const { container } = render(<PregameCard match={match} />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.style.zoom).toBe("2");
+    expect(container.querySelector(".h-20.rounded-md.bg-surface-low")).toBeTruthy();
+    // LogoCap is the score bug's own component, crest outline included.
+    const crests = [...container.querySelectorAll("img")];
+    expect(crests).toHaveLength(2);
+    for (const img of crests) expect(img.className).toContain("max-h-13");
   });
 
   it("renders without a league", () => {

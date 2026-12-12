@@ -107,7 +107,8 @@ export function ScoreBug({ match, scoreboard, stale }: Props) {
   );
 }
 
-function LogoCap({ team }: { team: BroadcastMatch["home"] }) {
+/** Crest cell at either end of the strip. The pregame card uses it too. */
+export function LogoCap({ team }: { team: BroadcastMatch["home"] }) {
   return (
     <div className="flex shrink-0 items-center justify-center p-2">
       <img
