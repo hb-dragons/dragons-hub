@@ -67,6 +67,60 @@ It also writes `/etc/NetworkManager/conf.d/10-dragons.conf` to turn
 brcmfmac driver parks the radio between beacons, which shows up as multi-second
 stalls and dropped POSTs.
 
+### Adding a network on site
+
+For the day the Pi has to join a network it does not know yet. The `10001`
+phone hotspot is the way in: it is already configured at the top priority, so
+the Pi joins it wherever it is.
+
+1. **Get the Pi onto the phone hotspot.** Switch the hotspot on and keep the
+   Personal Hotspot screen open until the Pi has joined. iOS stops beaconing a
+   hotspot while nothing is attached, but the profile is marked hidden, so
+   NetworkManager probes for it anyway (3 s from a cold radio, measured). Then
+   power the Pi on.
+2. **Connect from the laptop over Tailscale.** Any network works as long as
+   Tailscale is running on the laptop:
+
+   ```bash
+   ssh hb@dragonspi.tail5a9cb.ts.net    # same as the dragonstail alias
+   ```
+
+3. **Prepare the new network.** If it is an iPhone or iPad hotspot:
+   - Rename the device to plain ASCII (Settings → General → About → Name),
+     e.g. `10002`. The name is the SSID, and the default `…’s iPad` contains a
+     curly apostrophe that is easy to get wrong in the config file.
+   - In Settings → Personal Hotspot, switch on *Allow Others to Join* and
+     *Maximize Compatibility* (2.4 GHz, WPA2, which is what the profile sets),
+     and note the password.
+4. **Add it to the list and apply it:**
+
+   ```bash
+   sudoedit /home/hb/Panel2Net/networks.conf
+   #   add a line:  10002|90|<password>|yes
+   cd /home/hb/Panel2Net
+   sudo .venv/bin/python3 setup_network.py --dry-run
+   sudo .venv/bin/python3 setup_network.py
+   nmcli con show                       # the new profile is listed
+   ```
+
+   Use `hidden` `yes` for any iOS hotspot. Use a priority below 100 so the
+   phone hotspot stays the override, and above venue wifi for a hotspot.
+5. **Hand over.** NetworkManager does not leave a working network for a
+   lower-priority one, so the Pi stays on the phone until you switch the phone
+   hotspot off. Do that; the ssh session drops and the Pi moves to the new
+   network within seconds.
+6. **Check.** Reconnect with the same `ssh` command:
+
+   ```bash
+   nmcli -t -f ACTIVE,SSID dev wifi | grep ^yes   # shows the new SSID
+   systemctl is-active panel2net
+   ```
+
+If the Pi does not come back within a couple of minutes, switch the phone
+hotspot on again: the Pi rejoins it and you can look at what went wrong. The
+script only handles WPA-PSK networks. An open network, an 802.1X login (eduroam
+and the like) or a captive portal will not work; use a hotspot there.
+
 ## Watchdog
 
 `net-watchdog.timer` probes the uplink every 60 s and recovers the wifi without
