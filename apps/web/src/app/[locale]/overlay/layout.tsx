@@ -7,7 +7,11 @@ export default function OverlayLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="h-screen w-screen flex bg-transparent">
+    // `dark` pins the surface tokens for both graphics: they sit on a video
+    // picture and must not follow the colour scheme of whatever loads the page.
+    // `text-foreground` re-reads the text colour under those tokens; without it
+    // the clock cell inherits the body's light-scheme colour.
+    <div className="dark h-screen w-screen flex bg-transparent text-foreground">
       {children}
     </div>
   );
