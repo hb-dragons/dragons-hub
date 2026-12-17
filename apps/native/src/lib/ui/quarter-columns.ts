@@ -10,6 +10,7 @@ export type QuarterScores = Pick<
   | "homeOt1" | "guestOt1" | "homeOt2" | "guestOt2"
   | "homeHalftimeScore" | "guestHalftimeScore"
   | "homeScore" | "guestScore"
+  | "leagueName"
 >;
 
 export interface QuarterColumn {
@@ -18,8 +19,26 @@ export interface QuarterColumn {
   guestValue: number | null;
 }
 
-/** Whether the game has period scores at all; the table is hidden otherwise. */
+/**
+ * U12 and younger is mini-basketball, played in eighths, and the federation
+ * reports its period fields in a shape that does not map onto quarters: the
+ * "quarters" do not add up to the final score and the overtime fields carry
+ * negative values.
+ */
+const YOUTH_AGE = /\bU(\d+)\b/i;
+const OLDEST_MINI_AGE = 12;
+
+function isMiniLeague(leagueName: string | null): boolean {
+  const age = leagueName === null ? null : YOUTH_AGE.exec(leagueName);
+  return age !== null && Number(age[1]) <= OLDEST_MINI_AGE;
+}
+
+/**
+ * Whether the game has period scores worth showing; the table is hidden
+ * otherwise. U12-and-younger games never do, whatever the period fields hold.
+ */
 export function hasQuarterData(match: QuarterScores): boolean {
+  if (isMiniLeague(match.leagueName)) return false;
   return (
     match.homeQ1 !== null ||
     match.guestQ1 !== null ||

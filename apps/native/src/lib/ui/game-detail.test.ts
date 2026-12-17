@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headToHeadAverages, venueBlock, type VenueFields } from "./game-detail";
+import { headToHeadAverages, kampfgerichtRows, venueBlock, type VenueFields } from "./game-detail";
 
 function venue(overrides: Partial<VenueFields> = {}): VenueFields {
   return {
@@ -72,6 +72,39 @@ describe("headToHeadAverages", () => {
     expect(headToHeadAverages({ wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 })).toEqual({
       avgFor: null,
       avgAgainst: null,
+    });
+  });
+});
+
+describe("kampfgerichtRows", () => {
+  const none = { homeIsOwnClub: false, anschreiber: null, zeitnehmer: null, shotclock: null };
+
+  it("is null for an away game nobody is assigned to", () => {
+    expect(kampfgerichtRows(none)).toBeNull();
+  });
+
+  it("shows a dash for every role on a home game with nobody assigned", () => {
+    expect(kampfgerichtRows({ ...none, homeIsOwnClub: true })).toEqual([
+      { labelKey: "gameDetail.scorer", value: "—" },
+      { labelKey: "gameDetail.timekeeper", value: "—" },
+      { labelKey: "gameDetail.shotclock", value: "—" },
+    ]);
+  });
+
+  it("lists scorer, timekeeper and shot clock in that order", () => {
+    expect(
+      kampfgerichtRows({ ...none, homeIsOwnClub: true, anschreiber: "U18", zeitnehmer: "U16", shotclock: "U14" }),
+    ).toEqual([
+      { labelKey: "gameDetail.scorer", value: "U18" },
+      { labelKey: "gameDetail.timekeeper", value: "U16" },
+      { labelKey: "gameDetail.shotclock", value: "U14" },
+    ]);
+  });
+
+  it("keeps the shot clock row with a dash when the game has none", () => {
+    expect(kampfgerichtRows({ ...none, anschreiber: "U14", zeitnehmer: "U14" })?.[2]).toEqual({
+      labelKey: "gameDetail.shotclock",
+      value: "—",
     });
   });
 });

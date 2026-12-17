@@ -55,3 +55,34 @@ export function headToHeadAverages(
     avgAgainst: Math.round(data.pointsAgainst / games),
   };
 }
+
+export interface KampfgerichtFields {
+  homeIsOwnClub: boolean;
+  anschreiber: string | null;
+  zeitnehmer: string | null;
+  shotclock: string | null;
+}
+
+export interface KampfgerichtRow {
+  /** i18n key of the role label. */
+  labelKey: "gameDetail.scorer" | "gameDetail.timekeeper" | "gameDetail.shotclock";
+  value: string;
+}
+
+const UNASSIGNED = "—";
+
+/**
+ * The "Kampfgericht" rows: scorer, timekeeper and shot clock, each with a dash
+ * while unassigned (and for good on U12-and-younger games, which play without a
+ * shot clock). A home game always gets the section, since the club staffs its
+ * table; an away game only once someone is assigned, and null otherwise.
+ */
+export function kampfgerichtRows(match: KampfgerichtFields): KampfgerichtRow[] | null {
+  const anyAssigned = Boolean(match.anschreiber || match.zeitnehmer || match.shotclock);
+  if (!match.homeIsOwnClub && !anyAssigned) return null;
+  return [
+    { labelKey: "gameDetail.scorer", value: match.anschreiber || UNASSIGNED },
+    { labelKey: "gameDetail.timekeeper", value: match.zeitnehmer || UNASSIGNED },
+    { labelKey: "gameDetail.shotclock", value: match.shotclock || UNASSIGNED },
+  ];
+}

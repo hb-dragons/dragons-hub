@@ -15,7 +15,7 @@ import { ClubLogo } from "@/components/brand/ClubLogo";
 import { publicApi } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
 import { kickoffCompact, kickoffParts } from "@/lib/format/kickoff";
-import { venueBlock } from "@/lib/ui/game-detail";
+import { kampfgerichtRows, venueBlock } from "@/lib/ui/game-detail";
 import { mapsUrl } from "@/lib/referee/einsatz";
 import { openExternal } from "@/lib/legal/open-external";
 
@@ -171,6 +171,8 @@ export default function GameDetailScreen() {
     color: colors.mutedForeground,
     fontFamily: fontFamilies.displayMedium,
   };
+
+  const kampfgericht = kampfgerichtRows(match);
 
   const detailRowStyle = {
     flexDirection: "row" as const,
@@ -480,16 +482,16 @@ export default function GameDetailScreen() {
         ) : null}
 
         {/* ── 6. Kampfgericht ── */}
-        {match.anschreiber || match.zeitnehmer ? (
+        {kampfgericht ? (
           <View style={{ marginBottom: spacing.md }}>
             <Text accessibilityRole="header" style={[sectionLabelStyle, { marginBottom: spacing.sm }]}>
               {i18n.t("gameDetail.officials")}
             </Text>
             <Card style={{ gap: spacing.sm }}>
-              {match.anschreiber ? (
-                <View style={detailRowStyle}>
+              {kampfgericht.map((row) => (
+                <View key={row.labelKey} style={detailRowStyle}>
                   <Text style={[textStyles.caption, { color: colors.mutedForeground }]}>
-                    {i18n.t("gameDetail.scorer")}
+                    {i18n.t(row.labelKey)}
                   </Text>
                   <Text
                     style={[
@@ -497,25 +499,10 @@ export default function GameDetailScreen() {
                       { color: colors.foreground, flex: 1, textAlign: "right", marginLeft: spacing.md },
                     ]}
                   >
-                    {match.anschreiber}
+                    {row.value}
                   </Text>
                 </View>
-              ) : null}
-              {match.zeitnehmer ? (
-                <View style={detailRowStyle}>
-                  <Text style={[textStyles.caption, { color: colors.mutedForeground }]}>
-                    {i18n.t("gameDetail.timekeeper")}
-                  </Text>
-                  <Text
-                    style={[
-                      textStyles.body,
-                      { color: colors.foreground, flex: 1, textAlign: "right", marginLeft: spacing.md },
-                    ]}
-                  >
-                    {match.zeitnehmer}
-                  </Text>
-                </View>
-              ) : null}
+              ))}
             </Card>
           </View>
         ) : null}
