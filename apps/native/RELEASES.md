@@ -23,10 +23,12 @@ Assumes `cd apps/native` unless stated otherwise.
   at publish time. Updates only reach builds whose `version` matches.
   Bump `version` → must rebuild before testers can receive further
   updates on that version.
-- **Env vars** (`EXPO_PUBLIC_*`): baked in by the profile used at both
-  build time and update time. Run `eas build --profile preview` and
-  `eas update --branch preview` and you get the `preview` env from
-  `eas.json` automatically.
+- **Env vars** (`EXPO_PUBLIC_*`): inlined into the JS bundle. `eas build`
+  applies the profile's `env` block from `eas.json`; **`eas update` does
+  not.** It bundles with the EAS server environment plus the local
+  `apps/native/.env`, which points `EXPO_PUBLIC_API_URL` at localhost. An
+  update must therefore be exported with the values set by hand; see
+  [Publish a JS update (OTA)](#publish-a-js-update-ota).
 
 ---
 
@@ -272,22 +274,41 @@ testers. They open the link, accept, install from Play Store.
 
 ## Publish a JS update (OTA)
 
-After testers have the preview build installed, ship JS-only changes
-this way:
+`eas update` ignores the `env` block in `eas.json` and reads the local
+`.env` instead, so publishing straight from `eas update` ships
+`http://localhost:3001` as the API URL. That happened with the first
+production update on 2026-12-06 and had to be rolled back. Export the
+bundle yourself, check it, then publish that exact bundle.
 
 ```bash
-eas update --branch preview --message "fix schedule filter"
+# 1. Export with the production values (they override .env)
+rm -rf dist
+EXPO_PUBLIC_API_URL=https://api.app.hbdragons.de EXPO_PUBLIC_CHATBOT_ENABLED=true \
+  npx expo export --platform all
+
+# 2. Check it: the prod API must appear, localhost:3001 must not
+strings dist/_expo/static/js/ios/*.hbc     | grep -o 'https\?://[a-z0-9.:-]*' | sort -u
+strings dist/_expo/static/js/android/*.hbc | grep -o 'https\?://[a-z0-9.:-]*' | sort -u
+
+# 3. Publish to preview and try it on a device running a preview build
+eas update --branch preview --environment preview --skip-bundler --message "fix X"
+
+# 4. Then the same bundle to production
+eas update --branch production --environment production --skip-bundler --message "fix X"
 ```
 
-- Tester opens app → bundle downloads in background.
-- On next cold start, the new JS loads.
-- Older bundles are cached; rollback by re-publishing a prior version.
-
-For production:
-
-```bash
-eas update --branch production --message "v1.0.1 hotfix"
-```
+- `--skip-bundler` publishes the `dist/` from step 1 instead of bundling
+  again; `--environment` supplies the EAS-side variables
+  (`EXPO_PUBLIC_GLITCHTIP_DSN`).
+- Never publish to `production` before the same bundle ran on a device
+  via `preview`.
+- `app.json` sets `checkAutomatically: ON_LOAD` with
+  `fallbackToCacheTimeout: 0`: the app checks on launch, downloads in the
+  background, and runs the update on the *next* cold start. On a device:
+  force-quit, open, wait 10–20 s, force-quit, open again.
+- An update reaches only builds on the matching channel with the same
+  `version` (`runtimeVersion` policy `appVersion`). App Store and
+  TestFlight release builds listen on `production`.
 
 ### List / inspect / roll back
 
@@ -296,6 +317,8 @@ eas update:list --branch preview              # recent updates on a branch
 eas channel:list                                # channels + current branch binding
 eas build:list --limit 10                       # recent builds + channel
 eas update:republish --group <updateGroupId>    # roll back by republishing older update
+# back to the bundle embedded in the binary, per platform:
+eas update:roll-back-to-embedded --branch production --runtime-version 1.0.0 --platform ios
 ```
 
 ---
@@ -316,10 +339,11 @@ eas update:republish --group <updateGroupId>    # roll back by republishing olde
 | Bumped Expo SDK / React Native version     | yes      | no   |
 | Swapped `EXPO_PUBLIC_*` value in `eas.json` | yes       | no (baked at build)* |
 
-\* `EXPO_PUBLIC_*` used in client code is snapshotted at `eas update` time,
-so changing the value in `eas.json` + re-running `eas update --branch
-<name>` does push new config to existing builds. Changes to native-side
-env (e.g. Sentry DSN in a plugin) need a rebuild.
+\* `EXPO_PUBLIC_*` used in client code is snapshotted when the update is
+exported, so exporting with a new value and publishing it does push new
+config to existing builds. Editing `eas.json` alone does not: `eas update`
+never reads it. Changes to native-side env (e.g. Sentry DSN in a plugin)
+need a rebuild.
 
 ---
 
@@ -329,15 +353,12 @@ env (e.g. Sentry DSN in a plugin) need a rebuild.
 # make JS-only changes
 git commit -am "fix X"
 
-# push to testers in ~60s
-eas update --branch preview --message "fix X"
+# export, check and publish to preview: steps 1–3 of
+# "Publish a JS update (OTA)" above
 ```
 
-Then watch tester feedback. If the fix is urgent on production as well:
-
-```bash
-eas update --branch production --message "fix X (hotfix)"
-```
+Then watch tester feedback. If the fix is urgent on production as well,
+publish the same checked bundle (step 4).
 
 ---
 
@@ -497,8 +518,12 @@ When adding a package that must sit ahead of its SDK pin, add it to
 - **`eas update` pushes to wrong branch.** Always pass `--branch
   <name>`; don't rely on git-branch auto-detection.
 - **Env var didn't update after `eas update`.** Confirm it's an
-  `EXPO_PUBLIC_*` var (others require a rebuild). Verify `eas env:list
-  --environment preview` shows the expected value.
+  `EXPO_PUBLIC_*` var (others require a rebuild), and that it was set when
+  exporting: `eas update` reads `.env` and the EAS server environment
+  (`eas env:list --environment preview`), never `eas.json`.
+- **App can't load data after an update.** The bundle probably carries
+  `http://localhost:3001` from `.env`. Roll back to embedded (see above),
+  then export and check as in "Publish a JS update (OTA)".
 - **Android install blocked on tester device.** Play Console opt-in
   link must be opened on the same Google account that's signed into the
   Play Store on that device.
@@ -523,9 +548,9 @@ eas build --profile production --platform all
 eas submit --profile preview --platform ios
 eas submit --profile preview --platform android
 
-# Publish updates
-eas update --branch preview --message "..."
-eas update --branch production --message "..."
+# Publish updates (export with prod env + check first, see OTA section)
+eas update --branch preview --environment preview --skip-bundler --message "..."
+eas update --branch production --environment production --skip-bundler --message "..."
 
 # Inspect
 eas build:list --limit 10
@@ -536,4 +561,5 @@ eas env:list --environment preview
 
 # Rollback
 eas update:republish --group <updateGroupId>
+eas update:roll-back-to-embedded --branch production --runtime-version 1.0.0 --platform ios
 ```
