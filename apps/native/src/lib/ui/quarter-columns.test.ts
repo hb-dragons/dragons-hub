@@ -18,6 +18,7 @@ const empty: QuarterScores = {
   homeOt1: null, guestOt1: null, homeOt2: null, guestOt2: null,
   homeHalftimeScore: null, guestHalftimeScore: null,
   homeScore: null, guestScore: null,
+  leagueName: null,
 };
 
 const fourQuarters: QuarterScores = {
@@ -35,6 +36,29 @@ describe("hasQuarterData", () => {
 
   it("is true once the first quarters are in", () => {
     expect(hasQuarterData({ ...empty, guestQ2: 9 })).toBe(true);
+  });
+
+  it("is false for a U12 game even when period fields are filled", () => {
+    // Shape of a real U12 game (#936): quarters sum to 45 of 107, OT1 negative.
+    expect(
+      hasQuarterData({
+        ...fourQuarters,
+        homeOt1: -31,
+        guestOt1: -6,
+        leagueName: "Regionsklasse U12 männlich / 2",
+      }),
+    ).toBe(false);
+  });
+
+  it.each(["Kreisliga U10 mixed", "U8 Minis", "Bezirksliga u11 weiblich"])(
+    "is false for younger mini leagues (%s)",
+    (leagueName) => {
+      expect(hasQuarterData({ ...fourQuarters, leagueName })).toBe(false);
+    },
+  );
+
+  it("stays true for older youth leagues", () => {
+    expect(hasQuarterData({ ...fourQuarters, leagueName: "Oberliga U14 männlich" })).toBe(true);
   });
 });
 
